@@ -1,16 +1,16 @@
 {
   "name": "JFilmz",
   "short_name": "JFilmz",
-  "description": "Our private movie club tracker",
+  "description": "Film Club | Exclusive Access",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#070709",
+  "theme_color": "#070709",
   "icons": [
     {
-      "src": "/vite.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
+      "src": "/icon.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
     }
   ]
 }

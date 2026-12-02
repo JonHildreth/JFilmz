@@ -1,1 +1,60 @@
 @import "tailwindcss";
+
+.font-club-sans { font-family: 'Space Grotesk', system-ui, sans-serif; }
+.font-club-serif { font-family: 'Playfair Display', Georgia, serif; }
+.font-club-mono { font-family: 'JetBrains Mono', monospace; }
+.font-cinema { font-family: 'Cinzel', Georgia, serif; }
+
+.bg-obsidian-glow {
+  background-color: #070709;
+  background-image: radial-gradient(circle at 50% 0%, rgba(185, 28, 28, 0.16) 0%, rgba(7, 7, 9, 0) 55%);
+}
+
+.text-metallic-crimson {
+  background: linear-gradient(180deg, #fca5a5 0%, #ef4444 45%, #991b1b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pick-reveal {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes favGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.28), 0 0 28px rgba(220, 38, 38, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.52), 0 0 42px rgba(220, 38, 38, 0.34);
+  }
+}
+
+.animate-fav-glow {
+  border-color: rgba(251, 191, 36, 0.65) !important;
+  animation: favGlowPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes cinemaBreathe {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1) translateY(0px);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.08) translateY(-6px);
+  }
+}
+
+.animate-cinema-breathe {
+  animation: cinemaBreathe 6s ease-in-out infinite;
+}

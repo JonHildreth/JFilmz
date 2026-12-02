@@ -1,0 +1,48 @@
+import { supabase } from './supabase'
+
+function compressImage(file, maxDim = 400, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      let { width, height } = img
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width)
+          width = maxDim
+        } else {
+          width = Math.round((width * maxDim) / height)
+          height = maxDim
+        }
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, width, height)
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Failed to compress image'))),
+        'image/jpeg',
+        quality
+      )
+    }
+    img.onerror = () => reject(new Error('Invalid image file'))
+    img.src = url
+  })
+}
+
+export async function uploadProfileImage(userId, file, kind = 'avatar') {
+  const maxDim = kind === 'bg' ? 1000 : 360
+  const blob = await compressImage(file, maxDim, 0.82)
+  const filePath = `${userId}/${kind}-${Date.now()}.jpg`
+
+  const { error } = await supabase.storage
+    .from('profile-media')
+    .upload(filePath, blob, { contentType: 'image/jpeg', upsert: true })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('profile-media').getPublicUrl(filePath)
+  return data.publicUrl
+}
