@@ -5,12 +5,25 @@ import { searchMovies, getPosterUrl } from '../lib/tmdb'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
 import { MovieInfoPanel } from '../components/MovieInfo'
 
-const VIBE_CHIPS = [
-  'Mind-bending thriller',
-  'Gritty crime',
-  'Under 2 hours',
-  'Hidden gem',
-  'Visual masterpiece',
+const GENRE_CATEGORIES = [
+  'Thriller',
+  'Crime',
+  'Sci-Fi',
+  'Action',
+  'Horror',
+  'Mystery',
+  'Drama',
+  'Comedy',
+]
+
+const VIBE_CATEGORIES = [
+  '90s Classic',
+  '2000s',
+  '2020+',
+  'Under 2h',
+  'Mind-Bending',
+  'Hidden Gem',
+  'Visual Feast',
 ]
 
 function PickPosterCard({ pick, index, isSelected, profiles, onSelect }) {
@@ -152,6 +165,13 @@ export default function ConciergePage({
 }) {
   const [mode, setMode] = useState('solo')
   const [prompt, setPrompt] = useState('')
+  const [selectedCats, setSelectedCats] = useState([])
+
+  function toggleCategory(cat) {
+    setSelectedCats((prev) =>
+      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    )
+  }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [intro, setIntro] = useState('')
@@ -266,7 +286,12 @@ export default function ConciergePage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode,
-          prompt: prompt.trim(),
+          prompt: [
+            selectedCats.length ? `Categories: ${selectedCats.join(', ')}` : '',
+            prompt.trim(),
+          ]
+            .filter(Boolean)
+            .join(' — '),
           tasteSummary,
           excludeTitles,
         }),
@@ -385,20 +410,61 @@ export default function ConciergePage({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {VIBE_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => setPrompt(chip)}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                prompt === chip
-                  ? 'border-red-500/50 bg-red-500/15 text-red-300'
-                  : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {chip}
-            </button>
-          ))}
+          {/* Genre Categories */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              Genres & Vibes
+            </span>
+            {selectedCats.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedCats([])}
+                className="text-[10px] font-semibold text-red-400 hover:underline"
+              >
+                Clear ({selectedCats.length})
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {GENRE_CATEGORIES.map((cat) => {
+              const active = selectedCats.includes(cat)
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => toggleCategory(cat)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? 'border-red-500/60 bg-red-600/25 text-red-200'
+                      : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              )
+            })}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {VIBE_CATEGORIES.map((cat) => {
+              const active = selectedCats.includes(cat)
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => toggleCategory(cat)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                      : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              )
+            })}
+          </div>
+        </div>
         </div>
 
         <input

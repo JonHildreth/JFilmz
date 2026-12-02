@@ -10,11 +10,11 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
   if (!target) return null
 
   const targetComments = comments
-    .filter((c) =>
-      target.type === 'club'
-        ? c.club_review_id === target.id
-        : c.personal_log_id === target.id
-    )
+    .filter((c) => {
+      if (target.type === 'club') return c.club_review_id === target.id
+      if (target.type === 'nominee') return c.club_movie_id === target.id
+      return c.personal_log_id === target.id
+    })
     .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 
   const getProfile = (uid) => profiles.find((p) => p.id === uid)
@@ -24,14 +24,18 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
     if (!body.trim() || !user) return
     setSending(true)
     try {
-      const payload = {
+      const targetField =
+        target.type === 'club'
+          ? { club_review_id: target.id }
+          : target.type === 'nominee'
+            ? { club_movie_id: target.id }
+            : { personal_log_id: target.id }
+
+      const { error } = await supabase.from('review_comments').insert({
         user_id: user.id,
         body: body.trim(),
-        ...(target.type === 'club'
-          ? { club_review_id: target.id }
-          : { personal_log_id: target.id }),
-      }
-      const { error } = await supabase.from('review_comments').insert(payload)
+        ...targetField,
+      })
       if (error) throw error
       setBody('')
       await onRefresh()
@@ -54,11 +58,10 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[80dvh] w-full max-w-lg flex-col rounded-t-3xl border border-zinc-800 bg-[#0c0c0f] shadow-2xl sm:rounded-3xl"
       >
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-3.5">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-              Discussion
+              {target.type === 'nominee' ? 'Nominee Discussion' : 'Discussion'}
             </p>
             <h3 className="truncate text-sm font-bold text-white">{target.title}</h3>
           </div>
@@ -67,21 +70,25 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
           </button>
         </div>
 
-        {/* Original Review Context */}
         <div className="border-b border-zinc-900 bg-zinc-950/60 px-5 py-3">
           <div className="flex items-center gap-2">
             <UserAvatar profile={target.authorProfile} size="xs" />
             <span className="text-xs font-bold text-zinc-200">
               {target.authorProfile?.username || 'Member'}
             </span>
-            <span className="text-xs font-bold text-red-400">★ {target.rating}/10</span>
+            {target.rating != null ? (
+              <span className="text-xs font-bold text-red-400">★ {target.rating}/10</span>
+            ) : (
+              <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-300">
+                Nominated
+              </span>
+            )}
           </div>
           {target.reviewText && (
             <p className="mt-1.5 text-xs text-zinc-400">{target.reviewText}</p>
           )}
         </div>
 
-        {/* Comments List */}
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {targetComments.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-500">
@@ -115,7 +122,6 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
           )}
         </div>
 
-        {/* Add Comment Form */}
         {user && (
           <form
             onSubmit={handleSend}

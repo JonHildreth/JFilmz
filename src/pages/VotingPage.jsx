@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Plus, ThumbsUp, Crown, Trash2, Film, Clock, Users, Sparkles } from 'lucide-react'
+import { Plus, ThumbsUp, Crown, Trash2, Film, Clock, Users, Sparkles, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
 import MovieSearchModal from '../components/MovieSearchModal'
 import { MovieInfoButton, MovieInfoPanel } from '../components/MovieInfo'
+import CommentsModal from '../components/CommentsModal'
 
 function NomineeCard({
   movie,
   movieVotes,
+  commentCount,
   hasVoted,
   isLeader,
   isExpanded,
@@ -18,6 +20,7 @@ function NomineeCard({
   getUsername,
   onToggleVote,
   onToggleExpand,
+  onOpenComments,
   onDelete,
 }) {
   const favMatches = useFavMatch(movie, profiles)
@@ -73,7 +76,7 @@ function NomineeCard({
             )}
           </div>
 
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               disabled={!user}
               onClick={onToggleVote}
@@ -88,6 +91,15 @@ function NomineeCard({
             </button>
 
             <MovieInfoButton expanded={isExpanded} onToggle={onToggleExpand} />
+
+            <button
+              type="button"
+              onClick={onOpenComments}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:border-zinc-700 hover:text-white"
+            >
+              <MessageCircle className="h-3 w-3" />
+              {commentCount > 0 ? commentCount : 'Chat'}
+            </button>
 
             {canDelete && (
               <button
@@ -106,9 +118,19 @@ function NomineeCard({
   )
 }
 
-export default function VotingPage({ candidates, votes, clubSettings, currentWatch, user, profiles, onRefresh }) {
+export default function VotingPage({
+  candidates,
+  votes,
+  comments = [],
+  clubSettings,
+  currentWatch,
+  user,
+  profiles,
+  onRefresh,
+}) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
+  const [commentTarget, setCommentTarget] = useState(null)
   const [timerOpen, setTimerOpen] = useState(false)
   const [hours, setHours] = useState('48')
   const [watchDays, setWatchDays] = useState(String(clubSettings?.next_watch_days || 7))
@@ -116,7 +138,8 @@ export default function VotingPage({ candidates, votes, clubSettings, currentWat
 
   const myProfile = profiles.find((p) => p.id === user?.id)
   const isAdmin = Boolean(myProfile?.is_admin)
-  const getUsername = (uid) => profiles.find((p) => p.id === uid)?.username || 'Member'
+  const getProfile = (uid) => profiles.find((p) => p.id === uid)
+  const getUsername = (uid) => getProfile(uid)?.username || 'Member'
 
   const uniqueVoters = new Set(votes.map((v) => v.user_id)).size
   const watchStillActive =
@@ -276,6 +299,7 @@ export default function VotingPage({ candidates, votes, clubSettings, currentWat
         <div className="space-y-3">
           {sortedCandidates.map((movie, idx) => {
             const movieVotes = votes.filter((v) => v.club_movie_id === movie.id)
+            const commentCount = comments.filter((c) => c.club_movie_id === movie.id).length
             const hasVoted = user && movieVotes.some((v) => v.user_id === user.id)
             const isLeader = idx === 0 && movieVotes.length > 0
             const canDelete = user && (user.id === movie.picked_by || isAdmin)
@@ -285,6 +309,7 @@ export default function VotingPage({ candidates, votes, clubSettings, currentWat
                 key={movie.id}
                 movie={movie}
                 movieVotes={movieVotes}
+                commentCount={commentCount}
                 hasVoted={hasVoted}
                 isLeader={isLeader}
                 isExpanded={expandedId === movie.id}
@@ -294,6 +319,16 @@ export default function VotingPage({ candidates, votes, clubSettings, currentWat
                 getUsername={getUsername}
                 onToggleVote={() => toggleVote(movie.id)}
                 onToggleExpand={() => setExpandedId(expandedId === movie.id ? null : movie.id)}
+                onOpenComments={() =>
+                  setCommentTarget({
+                    type: 'nominee',
+                    id: movie.id,
+                    title: movie.title,
+                    authorProfile: getProfile(movie.picked_by),
+                    rating: null,
+                    reviewText: null,
+                  })
+                }
                 onDelete={() => handleDelete(movie.id)}
               />
             )
@@ -307,6 +342,15 @@ export default function VotingPage({ candidates, votes, clubSettings, currentWat
         onClose={() => setSearchOpen(false)}
         title="Nominate a movie..."
         onSelect={handleNominate}
+      />
+
+      <CommentsModal
+        target={commentTarget}
+        comments={comments}
+        profiles={profiles}
+        user={user}
+        onClose={() => setCommentTarget(null)}
+        onRefresh={onRefresh}
       />
 
       {timerOpen && (

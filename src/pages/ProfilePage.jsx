@@ -18,7 +18,6 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
-import { uploadProfileImage } from '../lib/imageUpload'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
 import { COLOR_THEMES, FONT_STYLES } from '../lib/themes'
 import MovieSearchModal from '../components/MovieSearchModal'
@@ -59,20 +58,17 @@ function PosterThumbCard({ item, profiles, commentCount, onOpen }) {
           </div>
         )}
 
-        {/* Corner Rating Badge */}
         <span className="absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
           <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
           {item.rating}
         </span>
 
-        {/* Fav Match Badge */}
         {hasFav && (
           <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full border border-amber-400/40 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 backdrop-blur-sm">
             <Sparkles className="h-2.5 w-2.5" />
           </span>
         )}
 
-        {/* Comment Count Pill */}
         {commentCount > 0 && (
           <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/80 px-1.5 py-0.5 text-[9px] font-semibold text-zinc-200 backdrop-blur-sm">
             <MessageCircle className="h-2.5 w-2.5" />
@@ -221,8 +217,10 @@ export default function ProfilePage({
   const [memberPickerOpen, setMemberPickerOpen] = useState(false)
   const [mediaPickerMode, setMediaPickerMode] = useState(null)
   const [customizing, setCustomizing] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [savingName, setSavingName] = useState(false)
   const [diaryQuery, setDiaryQuery] = useState('')
-  const [sortBy, setSortBy] = useState('newest') // 'newest' | 'highest' | 'lowest'
+  const [sortBy, setSortBy] = useState('newest')
   const [detailId, setDetailId] = useState(null)
 
   const [searchOpen, setSearchOpen] = useState(false)
@@ -290,6 +288,8 @@ export default function ProfilePage({
   const nominationWins = clubMovies.filter(
     (m) => m.picked_by === activeProfile?.id && m.won_nomination
   ).length
+
+  const otherProfiles = profiles.filter((p) => p.id !== activeProfile?.id)
 
   async function updateProfileField(updates) {
     if (!isOwner) return
@@ -396,31 +396,47 @@ export default function ProfilePage({
 
   return (
     <div className={`space-y-5 pb-8 ${fontClass}`}>
-      {/* Top Row: Member Cards Overlay Trigger + Quick Actions */}
+      {/* Top Row: Obvious Member Switcher Bar + Quick Actions */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setMemberPickerOpen(true)}
-          className={`flex min-w-0 flex-1 items-center justify-between rounded-2xl border bg-[#0c0c0f]/90 px-3 py-2 text-left transition hover:bg-zinc-900 ${theme.border}`}
+          className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl border bg-[#0c0c0f]/90 px-3 py-2 text-left transition hover:bg-zinc-900 ${theme.border}`}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2">
             <UserAvatar profile={activeProfile} size="xs" />
             <span className="truncate text-sm font-bold text-white">
               {activeProfile.username}
             </span>
-            {isOwner && (
-              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${theme.badge}`}>
-                You
-              </span>
-            )}
           </div>
-          <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+
+          <div className="flex shrink-0 items-center gap-2">
+            {otherProfiles.length > 0 && (
+              <div className="flex -space-x-2">
+                {otherProfiles.slice(0, 3).map((other) => (
+                  <UserAvatar
+                    key={other.id}
+                    profile={other}
+                    size="xs"
+                    className="ring-2 ring-[#0c0c0f]"
+                  />
+                ))}
+              </div>
+            )}
+            <span className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold ${theme.badge}`}>
+              Switch
+              <ChevronDown className="h-3 w-3" />
+            </span>
+          </div>
         </button>
 
         {isOwner && (
           <div className="flex shrink-0 gap-2">
             <button
-              onClick={() => setCustomizing(!customizing)}
+              onClick={() => {
+                setNameDraft(activeProfile.username || '')
+                setCustomizing(!customizing)
+              }}
               className={`rounded-2xl border bg-[#0c0c0f]/90 p-2.5 text-zinc-200 transition hover:bg-zinc-800 ${
                 customizing ? theme.border : 'border-zinc-800'
               }`}
@@ -529,6 +545,39 @@ export default function ProfilePage({
           {customizing && isOwner && (
             <div className="mt-4 space-y-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4">
               <div>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Display Name
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="Your name..."
+                    className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-base text-white outline-none focus:border-zinc-600 sm:text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingName || !nameDraft.trim() || nameDraft.trim() === activeProfile.username}
+                    onClick={async () => {
+                      setSavingName(true)
+                      try {
+                        const clean = nameDraft.trim()
+                        await updateProfileField({ username: clean })
+                        await supabase.auth.updateUser({ data: { username: clean } })
+                      } finally {
+                        setSavingName(false)
+                      }
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${theme.button}`}
+                  >
+                    {savingName ? '...' : 'Save'}
+                  </button>
+                </div>
+              </div>
+
+              <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                   Color Scheme
                 </p>
@@ -592,7 +641,7 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Search & Sort Bar (replaces All / Personal / Club tabs!) */}
+      {/* Search & Sort Bar */}
       {allEntries.length > 0 && (
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -642,7 +691,6 @@ export default function ProfilePage({
         </div>
       )}
 
-      {/* Expanded Review Detail Modal */}
       <DiaryDetailModal
         item={detailEntry}
         theme={theme}

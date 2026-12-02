@@ -324,6 +324,7 @@ export default function App() {
           <VotingPage
             candidates={votingCandidates}
             votes={votes}
+            comments={comments}
             clubSettings={clubSettings}
             currentWatch={currentWatch}
             user={user}
