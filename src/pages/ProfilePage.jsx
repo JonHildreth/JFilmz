@@ -12,10 +12,14 @@ import {
   Image as ImageIcon,
   MessageCircle,
   Smile,
-  Sparkles
+  Sparkles,
+  Search,
+  X,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
+import { uploadProfileImage } from '../lib/imageUpload'
+import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
 import { COLOR_THEMES, FONT_STYLES } from '../lib/themes'
 import MovieSearchModal from '../components/MovieSearchModal'
 import PersonSearchModal from '../components/PersonSearchModal'
@@ -25,111 +29,180 @@ import UserAvatar from '../components/UserAvatar'
 import CommentsModal from '../components/CommentsModal'
 import MemberPickerModal from '../components/MemberPickerModal'
 import MediaPickerModal from '../components/MediaPickerModal'
-import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
 
 const DEFAULT_SCORES = { plot: 8, acting: 8, visuals: 8, character: 8 }
 
-function DiaryCard({
+function PosterThumbCard({ item, profiles, commentCount, onOpen }) {
+  const favMatches = useFavMatch(item, profiles)
+  const hasFav = favMatches.length > 0
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group flex flex-col text-left transition active:scale-[0.97]"
+    >
+      <div
+        className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border bg-zinc-900 shadow-lg transition ${
+          hasFav ? 'animate-fav-glow' : 'border-zinc-800 group-hover:border-zinc-600'
+        }`}
+      >
+        {item.poster_path ? (
+          <img
+            src={getPosterUrl(item.poster_path, 'w342')}
+            alt={item.title}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <Film className="h-6 w-6 text-zinc-700" />
+          </div>
+        )}
+
+        {/* Corner Rating Badge */}
+        <span className="absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+          {item.rating}
+        </span>
+
+        {/* Fav Match Badge */}
+        {hasFav && (
+          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full border border-amber-400/40 bg-black/85 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 backdrop-blur-sm">
+            <Sparkles className="h-2.5 w-2.5" />
+          </span>
+        )}
+
+        {/* Comment Count Pill */}
+        {commentCount > 0 && (
+          <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/80 px-1.5 py-0.5 text-[9px] font-semibold text-zinc-200 backdrop-blur-sm">
+            <MessageCircle className="h-2.5 w-2.5" />
+            {commentCount}
+          </span>
+        )}
+      </div>
+
+      <p className="mt-1 truncate text-[11px] font-semibold text-zinc-200">{item.title}</p>
+    </button>
+  )
+}
+
+function DiaryDetailModal({
   item,
   theme,
   profiles,
   activeProfile,
   isOwner,
-  isExpanded,
   commentCount,
-  onToggleExpand,
+  onClose,
   onOpenComment,
   onEdit,
   onDelete,
 }) {
+  const [infoExpanded, setInfoExpanded] = useState(false)
   const favMatches = useFavMatch(item, profiles)
-  const hasFav = favMatches.length > 0
+  if (!item) return null
 
   return (
     <div
-      className={`rounded-2xl border bg-zinc-900/60 p-3 transition ${
-        hasFav ? 'animate-fav-glow' : 'border-zinc-800/90'
-      }`}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
     >
-      {hasFav && (
-        <div className="mb-2 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-          <Sparkles className="h-3 w-3" />
-          {favMatches.map((m) => `${m.username}'s Fav: ${m.person}`).join(' • ')}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl border bg-zinc-900 p-4 shadow-2xl ${
+          favMatches.length > 0 ? 'animate-fav-glow' : 'border-zinc-800'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-2 pb-2">
+          <div className="min-w-0">
+            {favMatches.length > 0 && (
+              <div className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                <Sparkles className="h-3 w-3" />
+                {favMatches.map((m) => `${m.username}'s Fav: ${m.person}`).join(' • ')}
+              </div>
+            )}
+            <h3 className="text-lg font-bold leading-tight text-white">{item.title}</h3>
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-zinc-400">
+              <span>{item.release_year}</span>
+              {item.isClub && (
+                <span className={`rounded-full border px-2 py-0.5 text-[10px] ${theme.badge}`}>
+                  Club Watch
+                </span>
+              )}
+            </div>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
 
-      <div className="flex gap-3">
-        {item.poster_path ? (
-          <img
-            src={getPosterUrl(item.poster_path, 'w185')}
-            alt={item.title}
-            className="h-24 w-16 shrink-0 rounded-xl object-cover"
-          />
-        ) : (
-          <div className="flex h-24 w-16 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
-            <Film className="h-5 w-5 text-zinc-600" />
+        <div className="mt-1 flex gap-3">
+          {item.poster_path ? (
+            <img
+              src={getPosterUrl(item.poster_path, 'w185')}
+              alt={item.title}
+              className="h-28 w-20 shrink-0 rounded-xl object-cover"
+            />
+          ) : (
+            <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
+              <Film className="h-6 w-6 text-zinc-600" />
+            </div>
+          )}
+
+          <div className="flex flex-1 flex-col justify-between">
+            <div>
+              <span className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-sm font-bold ${theme.badge}`}>
+                <Star className="h-3.5 w-3.5 fill-current" />
+                {item.rating} / 10
+              </span>
+              <RatingBreakdown item={item} />
+            </div>
+          </div>
+        </div>
+
+        {item.review && (
+          <div className="mt-3 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3 text-xs leading-relaxed text-zinc-200">
+            “{item.review}”
+            <span className="mt-1 block text-[10px] text-zinc-500">— {activeProfile.username}</span>
           </div>
         )}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="font-bold text-white">{item.title}</h3>
-              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-400">
-                <span>{item.release_year}</span>
-                {item.isClub && (
-                  <span className={`rounded-full border px-2 py-0.5 text-[10px] ${theme.badge}`}>
-                    Club Watch
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <span className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold ${theme.badge}`}>
-              <Star className="h-3 w-3 fill-current" />
-              {item.rating}
-            </span>
-          </div>
-
-          <RatingBreakdown item={item} />
-
-          {item.review && (
-            <p className="mt-2 text-xs leading-relaxed text-zinc-300">{item.review}</p>
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          {item.tmdb_id && (
+            <MovieInfoButton
+              expanded={infoExpanded}
+              onToggle={() => setInfoExpanded(!infoExpanded)}
+            />
           )}
+          <button
+            type="button"
+            onClick={onOpenComment}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white"
+          >
+            <MessageCircle className="h-3 w-3" />
+            {commentCount > 0 ? `${commentCount} Comments` : 'Comment'}
+          </button>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-            {item.tmdb_id && (
-              <MovieInfoButton expanded={isExpanded} onToggle={onToggleExpand} />
-            )}
+          {isOwner && (
             <button
-              type="button"
-              onClick={onOpenComment}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2 py-1 text-[11px] text-zinc-400 hover:border-zinc-700 hover:text-white"
+              onClick={onEdit}
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:text-white"
             >
-              <MessageCircle className="h-3 w-3" />
-              {commentCount > 0 ? commentCount : 'Comment'}
+              <Pencil className="h-3 w-3" /> Edit
             </button>
-            {isOwner && (
-              <button
-                onClick={onEdit}
-                className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white"
-              >
-                <Pencil className="h-3 w-3" /> Edit
-              </button>
-            )}
-            {isOwner && !item.isClub && (
-              <button
-                onClick={onDelete}
-                className="inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-rose-400"
-              >
-                <Trash2 className="h-3 w-3" /> Remove
-              </button>
-            )}
-          </div>
+          )}
+          {isOwner && !item.isClub && (
+            <button
+              onClick={onDelete}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-400 hover:text-rose-400"
+            >
+              <Trash2 className="h-3 w-3" /> Remove
+            </button>
+          )}
         </div>
-      </div>
 
-      {isExpanded && item.tmdb_id && <MovieInfoPanel tmdbId={item.tmdb_id} />}
+        {infoExpanded && item.tmdb_id && <MovieInfoPanel tmdbId={item.tmdb_id} />}
+      </div>
     </div>
   )
 }
@@ -146,10 +219,11 @@ export default function ProfilePage({
   onRefresh,
 }) {
   const [memberPickerOpen, setMemberPickerOpen] = useState(false)
-  const [mediaPickerMode, setMediaPickerMode] = useState(null) // 'avatar' | 'bg' | null
+  const [mediaPickerMode, setMediaPickerMode] = useState(null)
   const [customizing, setCustomizing] = useState(false)
-  const [filter, setFilter] = useState('all')
-  const [expandedId, setExpandedId] = useState(null)
+  const [diaryQuery, setDiaryQuery] = useState('')
+  const [sortBy, setSortBy] = useState('newest') // 'newest' | 'highest' | 'lowest'
+  const [detailId, setDetailId] = useState(null)
 
   const [searchOpen, setSearchOpen] = useState(false)
   const [pickedMovie, setPickedMovie] = useState(null)
@@ -179,6 +253,8 @@ export default function ProfilePage({
         title: m?.title || 'Club Watch',
         poster_path: m?.poster_path,
         release_year: m?.release_year,
+        director: m?.director,
+        cast_names: m?.cast_names,
         rating: r.rating,
         rating_plot: r.rating_plot,
         rating_acting: r.rating_acting,
@@ -190,15 +266,21 @@ export default function ProfilePage({
       }
     })
 
-  const allEntries = [...userLogs, ...userClubReviews].sort(
-    (a, b) => new Date(b.created_at) - new Date(a.created_at)
-  )
+  const allEntries = [...userLogs, ...userClubReviews]
 
-  const filteredEntries = allEntries.filter((item) => {
-    if (filter === 'personal') return !item.isClub
-    if (filter === 'club') return item.isClub
-    return true
-  })
+  const visibleEntries = allEntries
+    .filter((item) =>
+      diaryQuery.trim()
+        ? item.title.toLowerCase().includes(diaryQuery.toLowerCase().trim())
+        : true
+    )
+    .sort((a, b) => {
+      if (sortBy === 'highest') return Number(b.rating) - Number(a.rating)
+      if (sortBy === 'lowest') return Number(a.rating) - Number(b.rating)
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
+
+  const detailEntry = allEntries.find((e) => e.id === detailId) || null
 
   const avgRating =
     allEntries.length > 0
@@ -273,22 +355,22 @@ export default function ProfilePage({
       } else if (pickedMovie) {
         const credits = await fetchCreditsBrief(pickedMovie.id)
         const { error } = await supabase.from('personal_logs').insert({
-        user_id: user.id,
-        tmdb_id: pickedMovie.id,
-        title: pickedMovie.title,
-        poster_path: pickedMovie.poster_path,
-        release_year: pickedMovie.release_date?.slice(0, 4) || '',
-        director: credits.director,
-        cast_names: credits.castList.join(', '),
-        rating: overall,
-        rating_plot: scores.plot,
-        rating_acting: scores.acting,
-        rating_visuals: scores.visuals,
-        rating_character: scores.character,
-        review: review.trim(),
+          user_id: user.id,
+          tmdb_id: pickedMovie.id,
+          title: pickedMovie.title,
+          poster_path: pickedMovie.poster_path,
+          release_year: pickedMovie.release_date?.slice(0, 4) || '',
+          director: credits.director,
+          cast_names: credits.castList.join(', '),
+          rating: overall,
+          rating_plot: scores.plot,
+          rating_acting: scores.acting,
+          rating_visuals: scores.visuals,
+          rating_character: scores.character,
+          review: review.trim(),
         })
         if (error) throw error
-    }
+      }
 
       closeReviewModal()
       await onRefresh()
@@ -299,6 +381,7 @@ export default function ProfilePage({
 
   async function handleDeleteLog(logId) {
     if (!isOwner) return
+    setDetailId(null)
     await supabase.from('personal_logs').delete().eq('id', logId)
     await onRefresh()
   }
@@ -384,15 +467,15 @@ export default function ProfilePage({
           </div>
 
           <div className="mt-5 grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl border border-white/10 bg-black/45 p-3 text-center backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className="text-lg font-bold text-white">{allEntries.length}</p>
               <p className="text-[10px] uppercase tracking-wider text-zinc-400">Logged</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-black/45 p-3 text-center backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className={`text-lg font-bold ${theme.text}`}>{avgRating}</p>
               <p className="text-[10px] uppercase tracking-wider text-zinc-400">Avg Score</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-black/45 p-3 text-center backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className="inline-flex items-center justify-center gap-1 text-lg font-bold text-white">
                 <Trophy className={`h-4 w-4 ${theme.text}`} />
                 {nominationWins}
@@ -401,14 +484,13 @@ export default function ProfilePage({
             </div>
           </div>
 
-          {/* Favorite Director & Favorite Actor */}
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               disabled={!isOwner}
               onClick={() => isOwner && setPersonPicker('director')}
-              className={`rounded-2xl border border-white/10 bg-black/45 p-3 text-left backdrop-blur-sm transition ${
-                isOwner ? 'hover:border-white/25 hover:bg-black/60' : 'cursor-default'
+              className={`rounded-2xl border border-white/10 bg-black/60 p-3 text-left backdrop-blur-sm transition ${
+                isOwner ? 'hover:border-white/25 hover:bg-black/75' : 'cursor-default'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -427,8 +509,8 @@ export default function ProfilePage({
               type="button"
               disabled={!isOwner}
               onClick={() => isOwner && setPersonPicker('actor')}
-              className={`rounded-2xl border border-white/10 bg-black/45 p-3 text-left backdrop-blur-sm transition ${
-                isOwner ? 'hover:border-white/25 hover:bg-black/60' : 'cursor-default'
+              className={`rounded-2xl border border-white/10 bg-black/60 p-3 text-left backdrop-blur-sm transition ${
+                isOwner ? 'hover:border-white/25 hover:bg-black/75' : 'cursor-default'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -444,7 +526,6 @@ export default function ProfilePage({
             </button>
           </div>
 
-          {/* Clean Customize Panel (Color, Font, + Overlay Triggers for Avatar & Background) */}
           {customizing && isOwner && (
             <div className="mt-4 space-y-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4">
               <div>
@@ -511,131 +592,88 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Diary Filter Tabs */}
-      <div className="grid grid-cols-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-1">
-        {[
-          { key: 'all', label: `All (${allEntries.length})` },
-          { key: 'personal', label: `Personal (${userLogs.length})` },
-          { key: 'club', label: `Club (${userClubReviews.length})` },
-        ].map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setFilter(item.key)}
-            className={`rounded-xl py-1.5 text-xs font-semibold transition ${
-              filter === item.key ? theme.button : 'text-zinc-400 hover:text-white'
-            }`}
+      {/* Search & Sort Bar (replaces All / Personal / Club tabs!) */}
+      {allEntries.length > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              value={diaryQuery}
+              onChange={(e) => setDiaryQuery(e.target.value)}
+              placeholder="Filter watched..."
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-900/70 py-2 pl-8 pr-3 text-base text-white outline-none focus:border-zinc-600 sm:text-xs"
+            />
+          </div>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-zinc-200 outline-none"
           >
-            {item.label}
-          </button>
-        ))}
-      </div>
+            <option value="newest">Newest</option>
+            <option value="highest">Top Rated</option>
+            <option value="lowest">Lowest Rated</option>
+          </select>
+        </div>
+      )}
 
-      {/* Watch Log & Reviews */}
-      {filteredEntries.length === 0 ? (
+      {/* Compact 3-Column Poster Grid */}
+      {visibleEntries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-xs text-zinc-500">
-          No movies in this view yet.
+          {allEntries.length === 0 ? 'No movies logged yet.' : 'No movies match that filter.'}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredEntries.map((item) => {
-            const isExpanded = expandedId === item.id
+        <div className="grid grid-cols-3 gap-2.5">
+          {visibleEntries.map((item) => {
             const commentCount = comments.filter((c) =>
               item.isClub ? c.club_review_id === item.rawId : c.personal_log_id === item.id
             ).length
 
             return (
-              <div key={item.id} className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3">
-                <div className="flex gap-3">
-                  {item.poster_path ? (
-                    <img
-                      src={getPosterUrl(item.poster_path, 'w185')}
-                      alt={item.title}
-                      className="h-24 w-16 shrink-0 rounded-xl object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-24 w-16 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
-                      <Film className="h-5 w-5 text-zinc-600" />
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-white">{item.title}</h3>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-400">
-                          <span>{item.release_year}</span>
-                          {item.isClub && (
-                            <span className={`rounded-full border px-2 py-0.5 text-[10px] ${theme.badge}`}>
-                              Club Watch
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <span className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold ${theme.badge}`}>
-                        <Star className="h-3 w-3 fill-current" />
-                        {item.rating}
-                      </span>
-                    </div>
-
-                    <RatingBreakdown item={item} />
-
-                    {item.review && (
-                      <p className="mt-2 text-xs leading-relaxed text-zinc-300">{item.review}</p>
-                    )}
-
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                      {item.tmdb_id && (
-                        <MovieInfoButton
-                          expanded={isExpanded}
-                          onToggle={() => setExpandedId(isExpanded ? null : item.id)}
-                        />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCommentTarget({
-                            type: item.isClub ? 'club' : 'personal',
-                            id: item.isClub ? item.rawId : item.id,
-                            title: item.title,
-                            authorProfile: activeProfile,
-                            rating: item.rating,
-                            reviewText: item.review,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2 py-1 text-[11px] text-zinc-400 hover:border-zinc-700 hover:text-white"
-                      >
-                        <MessageCircle className="h-3 w-3" />
-                        {commentCount > 0 ? commentCount : 'Comment'}
-                      </button>
-                      {isOwner && (
-                        <button
-                          onClick={() => openEditModal(item)}
-                          className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white"
-                        >
-                          <Pencil className="h-3 w-3" /> Edit
-                        </button>
-                      )}
-                      {isOwner && !item.isClub && (
-                        <button
-                          onClick={() => handleDeleteLog(item.id)}
-                          className="inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3 w-3" /> Remove
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {isExpanded && item.tmdb_id && <MovieInfoPanel tmdbId={item.tmdb_id} />}
-              </div>
+              <PosterThumbCard
+                key={item.id}
+                item={item}
+                profiles={profiles}
+                commentCount={commentCount}
+                onOpen={() => setDetailId(item.id)}
+              />
             )
           })}
         </div>
       )}
 
-      {/* Member Cards Overlay */}
+      {/* Expanded Review Detail Modal */}
+      <DiaryDetailModal
+        item={detailEntry}
+        theme={theme}
+        profiles={profiles}
+        activeProfile={activeProfile}
+        isOwner={isOwner}
+        commentCount={
+          detailEntry
+            ? comments.filter((c) =>
+                detailEntry.isClub
+                  ? c.club_review_id === detailEntry.rawId
+                  : c.personal_log_id === detailEntry.id
+              ).length
+            : 0
+        }
+        onClose={() => setDetailId(null)}
+        onOpenComment={() => {
+          if (!detailEntry) return
+          setCommentTarget({
+            type: detailEntry.isClub ? 'club' : 'personal',
+            id: detailEntry.isClub ? detailEntry.rawId : detailEntry.id,
+            title: detailEntry.title,
+            authorProfile: activeProfile,
+            rating: detailEntry.rating,
+            reviewText: detailEntry.review,
+          })
+        }}
+        onEdit={() => detailEntry && openEditModal(detailEntry)}
+        onDelete={() => detailEntry && handleDeleteLog(detailEntry.id)}
+      />
+
       <MemberPickerModal
         isOpen={memberPickerOpen}
         onClose={() => setMemberPickerOpen(false)}
@@ -645,11 +683,10 @@ export default function ProfilePage({
         onSelect={(id) => {
           onSelectProfile(id)
           setCustomizing(false)
-          setExpandedId(null)
+          setDetailId(null)
         }}
       />
 
-      {/* Separate Avatar & Background Picker Overlay */}
       <MediaPickerModal
         mode={mediaPickerMode}
         currentUrl={

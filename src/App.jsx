@@ -1,8 +1,21 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Flame, Vote, User, Share2, LogOut, Check, Sparkles } from 'lucide-react'
+import {
+  Flame,
+  Vote,
+  User,
+  Share2,
+  LogOut,
+  Check,
+  Sparkles,
+  Bell,
+  X,
+  MessageCircle,
+  ThumbsUp,
+} from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { COLOR_THEMES } from './lib/themes'
 import { JFilmzEye } from './components/JFilmzLogo'
+import NotificationsModal from './components/NotificationsModal'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
 import VotingPage from './pages/VotingPage'
@@ -21,6 +34,9 @@ export default function App() {
   const [personalLogs, setPersonalLogs] = useState([])
   const [comments, setComments] = useState([])
   const [clubSettings, setClubSettings] = useState(null)
+  const [notifications, setNotifications] = useState([])
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [bannerDismissedId, setBannerDismissedId] = useState(null)
   const [startInSignup, setStartInSignup] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -30,7 +46,7 @@ export default function App() {
   const loadData = useCallback(async (verifiedUser = null) => {
     await supabase.rpc('resolve_vote_if_ready')
 
-    const [p, m, r, v, l, c, s] = await Promise.all([
+    const queries = [
       supabase.from('profiles').select('*').order('username'),
       supabase.from('club_movies').select('*').order('created_at', { ascending: false }),
       supabase.from('reviews').select('*'),
@@ -38,7 +54,20 @@ export default function App() {
       supabase.from('personal_logs').select('*').order('created_at', { ascending: false }),
       supabase.from('review_comments').select('*'),
       supabase.from('club_settings').select('*').eq('id', 1).maybeSingle(),
-    ])
+    ]
+
+    if (verifiedUser) {
+      queries.push(
+        supabase
+          .from('notifications')
+          .select('*')
+          .eq('user_id', verifiedUser.id)
+          .order('created_at', { ascending: false })
+          .limit(25)
+      )
+    }
+
+    const [p, m, r, v, l, c, s, n] = await Promise.all(queries)
 
     if (p.data) {
       let profileList = p.data
@@ -60,6 +89,7 @@ export default function App() {
     if (l.data) setPersonalLogs(l.data)
     if (c.data) setComments(c.data)
     if (s.data) setClubSettings(s.data)
+    if (n?.data) setNotifications(n.data)
   }, [])
 
   useEffect(() => {
@@ -136,6 +166,40 @@ export default function App() {
     }
   }
 
+  async function handleOpenNotification(n) {
+    setNotifOpen(false)
+    if (!n.is_read) {
+      await supabase.from('notifications').update({ is_read: true }).eq('id', n.id)
+    }
+    if (n.target_tab === 'profiles' && n.target_profile_id) {
+      setViewedProfileId(n.target_profile_id)
+    }
+    setTab(n.target_tab || 'current')
+    await loadData(user)
+  }
+
+  async function handleDismissBanner(n) {
+    setBannerDismissedId(n.id)
+    await supabase.from('notifications').update({ is_read: true }).eq('id', n.id)
+    await loadData(user)
+  }
+
+  async function handleMarkAllRead() {
+    if (!user) return
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false)
+    await loadData(user)
+  }
+
+  async function handleClearNotifications() {
+    if (!user) return
+    await supabase.from('notifications').delete().eq('user_id', user.id)
+    setNotifications([])
+  }
+
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-obsidian-glow">
@@ -158,6 +222,9 @@ export default function App() {
   const currentWatch = clubMovies.find((m) => m.status === 'current') || null
   const pastWatches = clubMovies.filter((m) => m.status === 'watched')
   const votingCandidates = clubMovies.filter((m) => m.status === 'voting')
+
+  const unreadNotifs = notifications.filter((n) => !n.is_read)
+  const latestUnread = unreadNotifs.find((n) => n.id !== bannerDismissedId) || null
 
   return (
     <div
@@ -184,6 +251,18 @@ export default function App() {
           {user && (
             <div className="flex items-center gap-2">
               <button
+                onClick={() => setNotifOpen(true)}
+                className="relative rounded-xl border border-zinc-800 bg-zinc-900/90 p-2 text-zinc-300 hover:border-zinc-700 hover:text-white"
+                title="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotifs.length > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">
+                    {unreadNotifs.length}
+                  </span>
+                )}
+              </button>
+              <button
                 onClick={copyInviteLink}
                 className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
               >
@@ -201,6 +280,33 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {/* Slim Live Notification Bar (only appears when you have an unread notification!) */}
+      {latestUnread && (
+        <div className="mx-auto max-w-lg px-4 pt-3">
+          <div className="flex items-center gap-2 rounded-2xl border border-red-500/35 bg-red-950/35 px-3 py-2 text-xs text-zinc-100 backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => handleOpenNotification(latestUnread)}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            >
+              {latestUnread.kind === 'vote' ? (
+                <ThumbsUp className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              ) : (
+                <MessageCircle className="h-3.5 w-3.5 shrink-0 text-red-400" />
+              )}
+              <span className="truncate font-medium">{latestUnread.message}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDismissBanner(latestUnread)}
+              className="shrink-0 rounded-lg p-0.5 text-zinc-400 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-lg px-4 pt-5 pb-24">
         {tab === 'current' && (
@@ -225,6 +331,16 @@ export default function App() {
             onRefresh={() => loadData(user)}
           />
         )}
+        {tab === 'picks' && (
+          <ConciergePage
+            profiles={profiles}
+            personalLogs={personalLogs}
+            clubReviews={reviews}
+            clubMovies={clubMovies}
+            user={user}
+            onRefresh={() => loadData(user)}
+          />
+        )}
         {tab === 'profiles' && (
           <ProfilePage
             profiles={profiles}
@@ -236,16 +352,6 @@ export default function App() {
             selectedId={activeViewedId}
             onSelectProfile={setViewedProfileId}
             onRefresh={() => loadData(user)}
-          />
-        )}
-        {tab === 'picks' && (
-         <ConciergePage
-          profiles={profiles}
-          personalLogs={personalLogs}
-          clubReviews={reviews}
-          clubMovies={clubMovies}
-          user={user}
-          onRefresh={() => loadData(user)}
           />
         )}
       </main>
@@ -290,6 +396,16 @@ export default function App() {
           </button>
         </div>
       </nav>
+
+      <NotificationsModal
+        isOpen={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        notifications={notifications}
+        profiles={profiles}
+        onOpenNotification={handleOpenNotification}
+        onMarkAllRead={handleMarkAllRead}
+        onClearAll={handleClearNotifications}
+      />
     </div>
   )
 }
