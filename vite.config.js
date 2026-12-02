@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
       {
         name: 'local-concierge-fn',
         configureServer(server) {
-          server.middlewares.use('/.netlify/functions/concierge', async (req, res) => {
+          server.middlewares.use('/api/concierge', async (req, res) => {
             if (req.method !== 'POST') {
               res.statusCode = 405
               res.end('Method Not Allowed')
@@ -24,10 +24,10 @@ export default defineConfig(({ mode }) => {
               const body = JSON.parse(Buffer.concat(chunks).toString() || '{}')
 
               process.env.GROQ_API_KEY = process.env.GROQ_API_KEY || env.GROQ_API_KEY
-              const { default: handler } = await import('./netlify/functions/concierge.js')
+              const { POST } = await import('./api/concierge.js')
 
-              const response = await handler(
-                new Request('http://localhost/.netlify/functions/concierge', {
+              const response = await POST(
+                  new Request('http://localhost/api/concierge', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(body),

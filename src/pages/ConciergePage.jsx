@@ -261,7 +261,7 @@ export default function ConciergePage({
       const { tasteSummary, excludeTitles } = buildTasteSummary()
       const { excludedIds, excludedTitles } = getExclusions()
 
-      const res = await fetch('/.netlify/functions/concierge', {
+      const res = await fetch('/api/concierge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

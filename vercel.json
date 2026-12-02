@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/mdblist/:path*",
+      "destination": "https://api.mdblist.com/:path*"
+    }
+  ]
+}

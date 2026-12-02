@@ -54,7 +54,7 @@ async function askGroq(apiKey, model, systemInstruction, userContent) {
   return data.choices?.[0]?.message?.content || '{}'
 }
 
-export default async (req) => {
+export async function POST(req) {
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 })
   }
