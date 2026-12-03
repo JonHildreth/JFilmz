@@ -11,6 +11,7 @@ import {
   X,
   MessageCircle,
   ThumbsUp,
+  MessagesSquare,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { COLOR_THEMES } from './lib/themes'
@@ -19,8 +20,9 @@ import NotificationsModal from './components/NotificationsModal'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
 import VotingPage from './pages/VotingPage'
-import ProfilePage from './pages/ProfilePage'
 import ConciergePage from './pages/ConciergePage'
+import ForumPage from './pages/ForumPage'
+import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
   const [tab, setTab] = useState('current')
@@ -35,6 +37,10 @@ export default function App() {
   const [comments, setComments] = useState([])
   const [clubSettings, setClubSettings] = useState(null)
   const [notifications, setNotifications] = useState([])
+  const [forumPosts, setForumPosts] = useState([])
+  const [forumComments, setForumComments] = useState([])
+  const [forumUpvotes, setForumUpvotes] = useState([])
+  const [openForumPostId, setOpenForumPostId] = useState(null)
   const [notifOpen, setNotifOpen] = useState(false)
   const [bannerDismissedId, setBannerDismissedId] = useState(null)
   const [startInSignup, setStartInSignup] = useState(false)
@@ -42,6 +48,16 @@ export default function App() {
 
   const isPreview = new URLSearchParams(window.location.search).get('preview') === '1'
   const userRef = useRef(null)
+  const tabRef = useRef('current')
+
+  const markForumSeen = useCallback(async (uid) => {
+    if (!uid) return
+    const nowIso = new Date().toISOString()
+    setProfiles((prev) =>
+      prev.map((p) => (p.id === uid ? { ...p, forum_last_seen_at: nowIso } : p))
+    )
+    await supabase.from('profiles').update({ forum_last_seen_at: nowIso }).eq('id', uid)
+  }, [])
 
   const loadData = useCallback(async (verifiedUser = null) => {
     await supabase.rpc('resolve_vote_if_ready')
@@ -54,6 +70,9 @@ export default function App() {
       supabase.from('personal_logs').select('*').order('created_at', { ascending: false }),
       supabase.from('review_comments').select('*'),
       supabase.from('club_settings').select('*').eq('id', 1).maybeSingle(),
+      supabase.from('forum_posts').select('*').order('created_at', { ascending: false }),
+      supabase.from('forum_comments').select('*').order('created_at', { ascending: true }),
+      supabase.from('forum_upvotes').select('*'),
     ]
 
     if (verifiedUser) {
@@ -67,7 +86,7 @@ export default function App() {
       )
     }
 
-    const [p, m, r, v, l, c, s, n] = await Promise.all(queries)
+    const [p, m, r, v, l, c, s, fp, fc, fu, n] = await Promise.all(queries)
 
     if (p.data) {
       let profileList = p.data
@@ -89,6 +108,9 @@ export default function App() {
     if (l.data) setPersonalLogs(l.data)
     if (c.data) setComments(c.data)
     if (s.data) setClubSettings(s.data)
+    if (fp.data) setForumPosts(fp.data)
+    if (fc.data) setForumComments(fc.data)
+    if (fu.data) setForumUpvotes(fu.data)
     if (n?.data) setNotifications(n.data)
   }, [])
 
@@ -137,10 +159,13 @@ export default function App() {
     let rtTimer = null
     const channel = supabase
       .channel('jfilmz-live')
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public' }, (payload) => {
         clearTimeout(rtTimer)
         rtTimer = setTimeout(() => {
           loadData(userRef.current)
+          if (tabRef.current === 'forum' && payload.table === 'forum_comments') {
+            markForumSeen(userRef.current?.id)
+          }
         }, 250)
       })
       .subscribe()
@@ -150,7 +175,7 @@ export default function App() {
       clearTimeout(rtTimer)
       supabase.removeChannel(channel)
     }
-  }, [loadData, isPreview])
+  }, [loadData, isPreview, markForumSeen])
 
   function copyInviteLink() {
     const link = `${window.location.origin}?join=1`
@@ -161,6 +186,10 @@ export default function App() {
 
   function handleTabChange(nextTab) {
     setTab(nextTab)
+    tabRef.current = nextTab
+    if (nextTab === 'forum' && user) {
+      markForumSeen(user.id)
+    }
     if (nextTab !== 'profiles') {
       setViewedProfileId(user?.id ?? profiles[0]?.id ?? null)
     }
@@ -174,7 +203,10 @@ export default function App() {
     if (n.target_tab === 'profiles' && n.target_profile_id) {
       setViewedProfileId(n.target_profile_id)
     }
-    setTab(n.target_tab || 'current')
+    if (n.target_tab === 'forum' && n.target_post_id) {
+      setOpenForumPostId(n.target_post_id)
+    }
+    handleTabChange(n.target_tab || 'current')
     await loadData(user)
   }
 
@@ -226,6 +258,17 @@ export default function App() {
   const unreadNotifs = notifications.filter((n) => !n.is_read)
   const latestUnread = unreadNotifs.find((n) => n.id !== bannerDismissedId) || null
 
+  // Glow Forum icon red if there are new comments since last Forum visit!
+  const lastSeenMs = myProfile?.forum_last_seen_at
+    ? new Date(myProfile.forum_last_seen_at).getTime()
+    : 0
+  const hasNewForumComments =
+    Boolean(user) &&
+    tab !== 'forum' &&
+    forumComments.some(
+      (fc) => fc.user_id !== user.id && new Date(fc.created_at).getTime() > lastSeenMs
+    )
+
   return (
     <div
       className="min-h-dvh font-club-sans text-zinc-100 transition-colors duration-500"
@@ -235,14 +278,14 @@ export default function App() {
       }}
     >
       <header className={`sticky top-0 z-30 border-b bg-[#070709]/85 backdrop-blur-md transition-colors duration-300 ${ambientTheme.headerBorder}`}>
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-1.5">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-2">
           <div className="flex items-center gap-2.5">
             <JFilmzEye className="h-8 w-10 drop-shadow-[0_0_8px_rgba(220,38,38,0.45)]" />
             <div>
               <span className="font-cinema text-metallic-crimson block text-lg font-extrabold leading-none tracking-[0.14em]">
                 JFILMZ
               </span>
-              <span className="block text-[7px] font-medium tracking-[0.14em] text-zinc-500 uppercase">
+              <span className="block whitespace-nowrap text-[7px] font-medium tracking-[0.14em] text-zinc-500 uppercase">
                 Film Club • Exclusive Access
               </span>
             </div>
@@ -281,9 +324,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Slim Live Notification Bar (only appears when you have an unread notification!) */}
       {latestUnread && (
-        <div className="mx-auto max-w-lg px-4 pt-3">
+        <div className="mx-auto max-w-lg px-4 pt-2.5">
           <div className="flex items-center gap-2 rounded-2xl border border-red-500/35 bg-red-950/35 px-3 py-2 text-xs text-zinc-100 backdrop-blur-md">
             <button
               type="button"
@@ -308,7 +350,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-lg px-4 pt-5 pb-24">
+      <main className="mx-auto max-w-lg px-4 pt-3 pb-24">
         {tab === 'current' && (
           <LandingPage
             currentWatch={currentWatch}
@@ -342,6 +384,18 @@ export default function App() {
             onRefresh={() => loadData(user)}
           />
         )}
+        {tab === 'forum' && (
+          <ForumPage
+            posts={forumPosts}
+            comments={forumComments}
+            upvotes={forumUpvotes}
+            profiles={profiles}
+            user={user}
+            initialPostId={openForumPostId}
+            onClearInitialPost={() => setOpenForumPostId(null)}
+            onRefresh={() => loadData(user)}
+          />
+        )}
         {tab === 'profiles' && (
           <ProfilePage
             profiles={profiles}
@@ -358,10 +412,10 @@ export default function App() {
       </main>
 
       <nav className={`fixed bottom-0 left-0 right-0 z-30 border-t bg-[#070709]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md transition-colors duration-300 ${ambientTheme.headerBorder}`}>
-        <div className="mx-auto grid max-w-lg grid-cols-4 py-2">
+        <div className="mx-auto grid max-w-lg grid-cols-5 py-2">
           <button
             onClick={() => handleTabChange('current')}
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold transition ${
+            className={`flex flex-col items-center gap-1 py-1 text-[10px] font-semibold transition ${
               tab === 'current' ? ambientTheme.navActive : 'text-zinc-500'
             }`}
           >
@@ -370,7 +424,7 @@ export default function App() {
           </button>
           <button
             onClick={() => handleTabChange('vote')}
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold transition ${
+            className={`flex flex-col items-center gap-1 py-1 text-[10px] font-semibold transition ${
               tab === 'vote' ? ambientTheme.navActive : 'text-zinc-500'
             }`}
           >
@@ -379,7 +433,7 @@ export default function App() {
           </button>
           <button
             onClick={() => handleTabChange('picks')}
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold transition ${
+            className={`flex flex-col items-center gap-1 py-1 text-[10px] font-semibold transition ${
               tab === 'picks' ? ambientTheme.navActive : 'text-zinc-500'
             }`}
           >
@@ -387,8 +441,26 @@ export default function App() {
             Picks
           </button>
           <button
+            onClick={() => handleTabChange('forum')}
+            className={`relative flex flex-col items-center gap-1 py-1 text-[10px] font-semibold transition ${
+              hasNewForumComments
+                ? 'animate-pulse text-red-500 drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]'
+                : tab === 'forum'
+                  ? ambientTheme.navActive
+                  : 'text-zinc-500'
+            }`}
+          >
+            <div className="relative">
+              <MessagesSquare className="h-5 w-5" />
+              {hasNewForumComments && (
+                <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" />
+              )}
+            </div>
+            Forum
+          </button>
+          <button
             onClick={() => handleTabChange('profiles')}
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold transition ${
+            className={`flex flex-col items-center gap-1 py-1 text-[10px] font-semibold transition ${
               tab === 'profiles' ? ambientTheme.navActive : 'text-zinc-500'
             }`}
           >
