@@ -20,7 +20,6 @@ import { MovieInfoButton, MovieInfoPanel } from '../components/MovieInfo'
 const CATEGORIES = [
   { key: 'All', label: 'All' },
   { key: 'Film Talk', label: '🎬 Film Talk' },
-  { key: 'Hot Takes', label: '🔥 Hot Takes' },
   { key: 'Spoilers', label: '🎭 Spoilers' },
   { key: 'Ideas', label: '💡 Ideas' },
 ]
