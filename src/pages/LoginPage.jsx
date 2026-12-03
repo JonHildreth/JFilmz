@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useLang, LangToggle } from '../lib/i18n'
 import { JFilmzEye } from '../components/JFilmzLogo'
 
 export default function LoginPage({ startInSignup = false }) {
+  const { t } = useLang()
   const [mode, setMode] = useState(startInSignup ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,9 +31,9 @@ export default function LoginPage({ startInSignup = false }) {
 
     try {
       if (mode === 'signup') {
-        if (!username.trim()) throw new Error('Pick a display name!')
-        if (password.length < 6) throw new Error('Password must be at least 6 characters!')
-        if (password !== confirmPassword) throw new Error('Passwords do not match!')
+        if (!username.trim()) throw new Error(t.errDisplayName)
+        if (password.length < 6) throw new Error(t.errPasswordLen)
+        if (password !== confirmPassword) throw new Error(t.errMismatch)
 
         const { error: signUpError } = await supabase.auth.signUp({
           email,
@@ -57,7 +59,12 @@ export default function LoginPage({ startInSignup = false }) {
     mode === 'signup' && confirmPassword.length > 0 && password !== confirmPassword
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-obsidian-glow px-5 py-10 font-club-sans text-zinc-100">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-obsidian-glow px-5 py-10 font-club-sans text-zinc-100">
+      {/* Language Switcher Top Right */}
+      <div className="absolute top-4 right-4">
+        <LangToggle />
+      </div>
+
       {/* Centered Logo Hero */}
       <div className="mb-8 flex flex-col items-center text-center">
         <JFilmzEye className="mb-3 h-20 w-28 drop-shadow-[0_0_25px_rgba(220,38,38,0.55)]" />
@@ -65,7 +72,7 @@ export default function LoginPage({ startInSignup = false }) {
           JFILMZ
         </h1>
         <p className="mt-1 text-[10px] font-medium tracking-[0.28em] text-zinc-400 uppercase">
-          Film Club &nbsp;|&nbsp; Exclusive Access
+          {t.subtitle}
         </p>
       </div>
 
@@ -81,7 +88,7 @@ export default function LoginPage({ startInSignup = false }) {
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            Sign In
+            {t.signIn}
           </button>
           <button
             type="button"
@@ -92,7 +99,7 @@ export default function LoginPage({ startInSignup = false }) {
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            Create Profile
+            {t.createProfile}
           </button>
         </div>
 
@@ -100,13 +107,13 @@ export default function LoginPage({ startInSignup = false }) {
           {mode === 'signup' && (
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-400">
-                Your Name / Nickname
+                {t.displayName}
               </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. Josh"
+                placeholder={t.displayNamePlaceholder}
                 className="w-full rounded-xl border border-zinc-800 bg-[#070709] px-3.5 py-2.5 text-base text-white outline-none focus:border-red-500"
                 required
               />
@@ -114,7 +121,7 @@ export default function LoginPage({ startInSignup = false }) {
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-400">Email</label>
+            <label className="mb-1 block text-xs font-medium text-zinc-400">{t.email}</label>
             <input
               type="email"
               value={email}
@@ -126,7 +133,7 @@ export default function LoginPage({ startInSignup = false }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-400">Password</label>
+            <label className="mb-1 block text-xs font-medium text-zinc-400">{t.password}</label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -140,7 +147,6 @@ export default function LoginPage({ startInSignup = false }) {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 hover:text-white"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -150,7 +156,7 @@ export default function LoginPage({ startInSignup = false }) {
           {mode === 'signup' && (
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-400">
-                Confirm Password
+                {t.confirmPassword}
               </label>
               <div className="relative">
                 <input
@@ -169,13 +175,12 @@ export default function LoginPage({ startInSignup = false }) {
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 hover:text-white"
-                  aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                 >
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {passwordsMismatch && (
-                <p className="mt-1 text-[11px] text-rose-400">Passwords do not match</p>
+                <p className="mt-1 text-[11px] text-rose-400">{t.mismatch}</p>
               )}
             </div>
           )}
@@ -191,7 +196,7 @@ export default function LoginPage({ startInSignup = false }) {
             disabled={loading || passwordsMismatch}
             className="mt-1 w-full rounded-xl bg-gradient-to-b from-red-500 to-red-700 py-3 text-sm font-bold tracking-wide text-white shadow-lg shadow-red-950/60 transition hover:from-red-400 hover:to-red-600 disabled:opacity-50"
           >
-            {loading ? 'Entering...' : mode === 'signup' ? 'Join Film Club' : 'Enter Club'}
+            {loading ? t.entering : mode === 'signup' ? t.joinClub : t.enterClub}
           </button>
         </form>
       </div>

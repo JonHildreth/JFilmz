@@ -136,3 +136,23 @@ function mapGlobToPresets(modules) {
 
 export const ALL_AVATARS = [...mapGlobToPresets(customAvatarModules), ...PRESET_AVATARS]
 export const ALL_BACKGROUNDS = [...mapGlobToPresets(customBgModules), ...PRESET_BACKGROUNDS]
+export function resolveMediaUrl(url, kind = 'bg') {
+  if (!url) return null
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url
+  }
+  const list = kind === 'avatar' ? ALL_AVATARS : ALL_BACKGROUNDS
+  const rawName = url.replace(/^preset:/, '').split('/').pop()?.split('?')[0] || ''
+  const cleanBase = rawName.replace(/-[A-Za-z0-9_-]{6,}(?=\.[^.]+$)/, '').toLowerCase()
+
+  const found = list.find((item) => {
+    const itemName = item.id.toLowerCase()
+    const itemBase = itemName.replace(/\.[^.]+$/, '')
+    return (
+      itemName === rawName.toLowerCase() ||
+      itemName === cleanBase ||
+      rawName.toLowerCase().startsWith(itemBase)
+    )
+  })
+  return found ? found.url : url
+}

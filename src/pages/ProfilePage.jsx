@@ -19,7 +19,8 @@ import {
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
-import { COLOR_THEMES, FONT_STYLES } from '../lib/themes'
+import { COLOR_THEMES, FONT_STYLES, resolveMediaUrl } from '../lib/themes'
+import { useLang, LangToggle } from '../lib/i18n'
 import MovieSearchModal from '../components/MovieSearchModal'
 import PersonSearchModal from '../components/PersonSearchModal'
 import { RatingSliders, RatingBreakdown, calcOverall } from '../components/RatingSliders'
@@ -94,6 +95,7 @@ function DiaryDetailModal({
   onEdit,
   onDelete,
 }) {
+  const { t } = useLang()
   const [infoExpanded, setInfoExpanded] = useState(false)
   const favMatches = useFavMatch(item, profiles)
   if (!item) return null
@@ -122,7 +124,7 @@ function DiaryDetailModal({
               <span>{item.release_year}</span>
               {item.isClub && (
                 <span className={`rounded-full border px-2 py-0.5 text-[10px] ${theme.badge}`}>
-                  Club Watch
+                  {t.clubWatch}
                 </span>
               )}
             </div>
@@ -176,7 +178,7 @@ function DiaryDetailModal({
             className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white"
           >
             <MessageCircle className="h-3 w-3" />
-            {commentCount > 0 ? `${commentCount} Comments` : 'Comment'}
+            {commentCount > 0 ? `${commentCount} ${t.commentsLabel}` : t.comment}
           </button>
 
           {isOwner && (
@@ -184,7 +186,7 @@ function DiaryDetailModal({
               onClick={onEdit}
               className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:text-white"
             >
-              <Pencil className="h-3 w-3" /> Edit
+              <Pencil className="h-3 w-3" /> {t.edit}
             </button>
           )}
           {isOwner && !item.isClub && (
@@ -192,7 +194,7 @@ function DiaryDetailModal({
               onClick={onDelete}
               className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-400 hover:text-rose-400"
             >
-              <Trash2 className="h-3 w-3" /> Remove
+              <Trash2 className="h-3 w-3" /> {t.remove}
             </button>
           )}
         </div>
@@ -214,6 +216,7 @@ export default function ProfilePage({
   onSelectProfile,
   onRefresh,
 }) {
+  const { t } = useLang()
   const [memberPickerOpen, setMemberPickerOpen] = useState(false)
   const [mediaPickerMode, setMediaPickerMode] = useState(null)
   const [customizing, setCustomizing] = useState(false)
@@ -389,14 +392,15 @@ export default function ProfilePage({
   if (!activeProfile) {
     return (
       <div className="py-12 text-center text-sm text-zinc-400">
-        No member profiles yet.
+        {t.noLoggedYet}
       </div>
     )
   }
 
+  const activeBgSrc = resolveMediaUrl(activeProfile.bg_image_url, 'bg')
+
   return (
     <div className={`space-y-5 pb-8 ${fontClass}`}>
-      {/* Top Row: Obvious Member Switcher Bar + Quick Actions */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -424,7 +428,7 @@ export default function ProfilePage({
               </div>
             )}
             <span className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold ${theme.badge}`}>
-              Switch
+              {t.switchBtn}
               <ChevronDown className="h-3 w-3" />
             </span>
           </div>
@@ -440,7 +444,7 @@ export default function ProfilePage({
               className={`rounded-2xl border bg-[#0c0c0f]/90 p-2.5 text-zinc-200 transition hover:bg-zinc-800 ${
                 customizing ? theme.border : 'border-zinc-800'
               }`}
-              title="Customize profile"
+              title={t.profileCustom}
             >
               <Palette className={`h-4 w-4 ${customizing ? theme.text : ''}`} />
             </button>
@@ -449,19 +453,18 @@ export default function ProfilePage({
               className={`flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition ${theme.button}`}
             >
               <Plus className="h-4 w-4" />
-              Log
+              {t.logBtn}
             </button>
           </div>
         )}
       </div>
 
-      {/* Profile Hero Card */}
       <div
         className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br p-5 shadow-2xl ${theme.border} ${theme.glow}`}
       >
-        {activeProfile.bg_image_url && (
+        {activeBgSrc && (
           <img
-            src={activeProfile.bg_image_url}
+            src={activeBgSrc}
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
           />
@@ -473,7 +476,7 @@ export default function ProfilePage({
             <div className="min-w-0">
               <div className="inline-block max-w-full rounded-2xl border border-white/10 bg-black/65 px-3.5 py-2 backdrop-blur-md">
                 <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${theme.text}`}>
-                  {isOwner ? 'Your Film Diary' : 'Member Diary'}
+                  {isOwner ? t.yourDiary : t.memberDiary}
                 </p>
                 <h1 className="truncate text-xl font-bold text-white sm:text-2xl">
                   {activeProfile.username}
@@ -485,18 +488,18 @@ export default function ProfilePage({
           <div className="mt-5 grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className="text-lg font-bold text-white">{allEntries.length}</p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-400">Logged</p>
+              <p className="text-[10px] uppercase tracking-wider text-zinc-400">{t.logged}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className={`text-lg font-bold ${theme.text}`}>{avgRating}</p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-400">Avg Score</p>
+              <p className="text-[10px] uppercase tracking-wider text-zinc-400">{t.avgScore}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/60 p-3 text-center backdrop-blur-sm">
               <p className="inline-flex items-center justify-center gap-1 text-lg font-bold text-white">
                 <Trophy className={`h-4 w-4 ${theme.text}`} />
                 {nominationWins}
               </p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-400">Vote Wins</p>
+              <p className="text-[10px] uppercase tracking-wider text-zinc-400">{t.voteWins}</p>
             </div>
           </div>
 
@@ -512,12 +515,12 @@ export default function ProfilePage({
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-zinc-400">
                   <Film className={`h-3 w-3 ${theme.text}`} />
-                  Fav Director
+                  {t.favDirector}
                 </p>
                 {isOwner && <Pencil className="h-3 w-3 text-zinc-500" />}
               </div>
               <p className="mt-1 truncate text-xs font-bold text-white">
-                {activeProfile.favorite_director || (isOwner ? 'Tap to set...' : '—')}
+                {activeProfile.favorite_director || (isOwner ? t.tapToSet : '—')}
               </p>
             </button>
 
@@ -532,21 +535,28 @@ export default function ProfilePage({
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-zinc-400">
                   <User className={`h-3 w-3 ${theme.text}`} />
-                  Fav Actor
+                  {t.favActor}
                 </p>
                 {isOwner && <Pencil className="h-3 w-3 text-zinc-500" />}
               </div>
               <p className="mt-1 truncate text-xs font-bold text-white">
-                {activeProfile.favorite_actor || (isOwner ? 'Tap to set...' : '—')}
+                {activeProfile.favorite_actor || (isOwner ? t.tapToSet : '—')}
               </p>
             </button>
           </div>
 
           {customizing && isOwner && (
             <div className="mt-4 space-y-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {t.languageLabel}
+                </p>
+                <LangToggle />
+              </div>
+
               <div>
                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Display Name
+                  {t.displayName}
                 </p>
                 <div className="flex gap-2">
                   <input
@@ -554,7 +564,7 @@ export default function ProfilePage({
                     maxLength={24}
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
-                    placeholder="Your name..."
+                    placeholder="..."
                     className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-base text-white outline-none focus:border-zinc-600 sm:text-xs"
                   />
                   <button
@@ -572,14 +582,14 @@ export default function ProfilePage({
                     }}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${theme.button}`}
                   >
-                    {savingName ? '...' : 'Save'}
+                    {savingName ? '...' : t.save}
                   </button>
                 </div>
               </div>
 
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Color Scheme
+                  {t.colorScheme}
                 </p>
                 <div className="flex gap-2.5">
                   {Object.entries(COLOR_THEMES).map(([key, val]) => (
@@ -599,7 +609,7 @@ export default function ProfilePage({
 
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Font
+                  {t.fontLabel}
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {Object.entries(FONT_STYLES).map(([key, val]) => (
@@ -625,7 +635,7 @@ export default function ProfilePage({
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800"
                 >
                   <Smile className={`h-4 w-4 ${theme.text}`} />
-                  Change Avatar
+                  {t.changeAvatar}
                 </button>
                 <button
                   type="button"
@@ -633,7 +643,7 @@ export default function ProfilePage({
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800"
                 >
                   <ImageIcon className={`h-4 w-4 ${theme.text}`} />
-                  Background
+                  {t.backgroundBtn}
                 </button>
               </div>
             </div>
@@ -641,7 +651,6 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Search & Sort Bar */}
       {allEntries.length > 0 && (
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -650,7 +659,7 @@ export default function ProfilePage({
               type="text"
               value={diaryQuery}
               onChange={(e) => setDiaryQuery(e.target.value)}
-              placeholder="Filter watched..."
+              placeholder={t.filterWatched}
               className="w-full rounded-xl border border-zinc-800 bg-zinc-900/70 py-2 pl-8 pr-3 text-base text-white outline-none focus:border-zinc-600 sm:text-xs"
             />
           </div>
@@ -659,17 +668,16 @@ export default function ProfilePage({
             onChange={(e) => setSortBy(e.target.value)}
             className="rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-zinc-200 outline-none"
           >
-            <option value="newest">Newest</option>
-            <option value="highest">Top Rated</option>
-            <option value="lowest">Lowest Rated</option>
+            <option value="newest">{t.newest}</option>
+            <option value="highest">{t.topRated}</option>
+            <option value="lowest">{t.lowestRated}</option>
           </select>
         </div>
       )}
 
-      {/* Compact 3-Column Poster Grid */}
       {visibleEntries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-xs text-zinc-500">
-          {allEntries.length === 0 ? 'No movies logged yet.' : 'No movies match that filter.'}
+          {allEntries.length === 0 ? t.noLoggedYet : t.noMatchFilter}
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2.5">
@@ -752,7 +760,7 @@ export default function ProfilePage({
         profiles={profiles}
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
-        title="Log a movie you watched..."
+        title={t.logMovieTitle}
         onSelect={(movie) => {
           setEditingEntry(null)
           setPickedMovie(movie)
@@ -765,7 +773,7 @@ export default function ProfilePage({
       <PersonSearchModal
         isOpen={Boolean(personPicker)}
         onClose={() => setPersonPicker(null)}
-        title={personPicker === 'director' ? 'Search favorite director...' : 'Search favorite actor...'}
+        title={personPicker === 'director' ? t.searchFavDirector : t.searchFavActor}
         preferDepartment={personPicker === 'director' ? 'Directing' : 'Acting'}
         hasExisting={
           personPicker === 'director'
@@ -797,7 +805,7 @@ export default function ProfilePage({
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-sm">
           <form onSubmit={handleSaveReviewModal} className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
             <h3 className="mb-3 text-lg font-bold text-white">
-              {editingEntry ? `Edit "${editingEntry.title}"` : `Log "${pickedMovie.title}"`}
+              {editingEntry ? `${t.edit} "${editingEntry.title}"` : `${t.logBtn} "${pickedMovie.title}"`}
             </h3>
 
             <RatingSliders
@@ -811,7 +819,7 @@ export default function ProfilePage({
               rows={3}
               value={review}
               onChange={(e) => setReview(e.target.value)}
-              placeholder="Write your review..."
+              placeholder={t.writeReview}
               className="mt-4 w-full rounded-xl border border-zinc-700 bg-[#070709] p-3 text-base text-white outline-none focus:border-zinc-500"
             />
             <div className="mt-4 flex gap-2">
@@ -820,14 +828,14 @@ export default function ProfilePage({
                 onClick={closeReviewModal}
                 className="flex-1 rounded-xl bg-zinc-800 py-2.5 text-xs font-semibold text-zinc-300"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className={`flex-1 rounded-xl py-2.5 text-xs font-bold ${theme.button}`}
               >
-                {saving ? 'Saving...' : editingEntry ? 'Save Changes' : 'Save to Diary'}
+                {saving ? t.saving : editingEntry ? t.saveChanges : t.saveDiary}
               </button>
             </div>
           </form>

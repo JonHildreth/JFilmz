@@ -1,14 +1,15 @@
 import { X, Bell, MessageCircle, ThumbsUp, CheckCheck, Trash2 } from 'lucide-react'
+import { useLang } from '../lib/i18n'
 import UserAvatar from './UserAvatar'
 
-function timeAgo(iso) {
+function timeAgo(iso, justNowLabel) {
   const sec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (sec < 60) return 'Just now'
+  if (sec < 60) return justNowLabel
   const min = Math.floor(sec / 60)
-  if (min < 60) return `${min}m ago`
+  if (min < 60) return `${min}m`
   const hr = Math.floor(min / 60)
-  if (hr < 24) return `${hr}h ago`
-  return `${Math.floor(hr / 24)}d ago`
+  if (hr < 24) return `${hr}h`
+  return `${Math.floor(hr / 24)}d`
 }
 
 export default function NotificationsModal({
@@ -20,6 +21,7 @@ export default function NotificationsModal({
   onMarkAllRead,
   onClearAll,
 }) {
+  const { t } = useLang()
   if (!isOpen) return null
 
   const getProfile = (uid) => profiles.find((p) => p.id === uid)
@@ -38,7 +40,7 @@ export default function NotificationsModal({
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-red-400" />
             <h2 className="font-cinema text-base font-bold tracking-wide text-white">
-              Notifications
+              {t.notifications}
             </h2>
             {unreadCount > 0 && (
               <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
@@ -55,7 +57,7 @@ export default function NotificationsModal({
                 className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:text-white"
               >
                 <CheckCheck className="h-3.5 w-3.5 text-emerald-400" />
-                Read all
+                {t.readAll}
               </button>
             )}
             {notifications.length > 0 && (
@@ -63,7 +65,6 @@ export default function NotificationsModal({
                 type="button"
                 onClick={onClearAll}
                 className="rounded-xl border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:text-rose-400"
-                title="Clear all"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -79,9 +80,7 @@ export default function NotificationsModal({
 
         <div className="flex-1 space-y-2 overflow-y-auto p-3.5">
           {notifications.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500">
-              All quiet right now. You’ll see comments & nomination votes here!
-            </div>
+            <div className="py-10 text-center text-xs text-zinc-500">{t.allQuiet}</div>
           ) : (
             notifications.map((n) => {
               const actor = getProfile(n.actor_id)
@@ -109,7 +108,9 @@ export default function NotificationsModal({
 
                   <div className="min-w-0 flex-1">
                     <p className="text-xs leading-snug">{n.message}</p>
-                    <p className="mt-1 text-[10px] text-zinc-500">{timeAgo(n.created_at)}</p>
+                    <p className="mt-1 text-[10px] text-zinc-500">
+                      {timeAgo(n.created_at, t.justNow)}
+                    </p>
                   </div>
 
                   {!n.is_read && (

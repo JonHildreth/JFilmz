@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { X, Send, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useLang } from '../lib/i18n'
 import UserAvatar from './UserAvatar'
 
 export default function CommentsModal({ target, comments, profiles, user, onClose, onRefresh }) {
+  const { t } = useLang()
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -61,7 +63,7 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-3.5">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-              {target.type === 'nominee' ? 'Nominee Discussion' : 'Discussion'}
+              {target.type === 'nominee' ? t.nomineeDiscussion : t.discussion}
             </p>
             <h3 className="truncate text-sm font-bold text-white">{target.title}</h3>
           </div>
@@ -80,7 +82,7 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
               <span className="text-xs font-bold text-red-400">★ {target.rating}/10</span>
             ) : (
               <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-300">
-                Nominated
+                {t.nominated}
               </span>
             )}
           </div>
@@ -91,9 +93,7 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
 
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {targetComments.length === 0 ? (
-            <p className="py-6 text-center text-xs text-zinc-500">
-              No comments yet. Start the discussion!
-            </p>
+            <p className="py-6 text-center text-xs text-zinc-500">{t.noCommentsYet}</p>
           ) : (
             targetComments.map((c) => {
               const commenter = getProfile(c.user_id)
@@ -131,7 +131,7 @@ export default function CommentsModal({ target, comments, profiles, user, onClos
               type="text"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Write a comment..."
+              placeholder={t.writeComment}
               className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-zinc-600"
             />
             <button

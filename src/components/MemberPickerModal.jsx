@@ -1,5 +1,6 @@
 import { X, Check } from 'lucide-react'
-import { COLOR_THEMES } from '../lib/themes'
+import { COLOR_THEMES, resolveMediaUrl } from '../lib/themes'
+import { useLang } from '../lib/i18n'
 import UserAvatar from './UserAvatar'
 
 export default function MemberPickerModal({
@@ -10,9 +11,10 @@ export default function MemberPickerModal({
   currentUserId,
   onSelect,
 }) {
+  const { t } = useLang()
   if (!isOpen) return null
 
-return (
+  return (
     <div
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/85 p-3 pt-16 backdrop-blur-md sm:p-6 sm:pt-20"
@@ -24,10 +26,10 @@ return (
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              JFilmz Directory
+              {t.jfilmzDir}
             </p>
             <h2 className="font-cinema text-lg font-bold tracking-wide text-white">
-              Select Member
+              {t.selectMember}
             </h2>
           </div>
           <button
@@ -43,6 +45,7 @@ return (
             const pTheme = COLOR_THEMES[p.accent_color] || COLOR_THEMES.rose
             const isSelected = p.id === selectedId
             const isMe = p.id === currentUserId
+            const bgSrc = resolveMediaUrl(p.bg_image_url, 'bg')
 
             return (
               <button
@@ -58,9 +61,9 @@ return (
                     : 'border-zinc-800 hover:border-zinc-600'
                 } ${pTheme.glow}`}
               >
-                {p.bg_image_url && (
+                {bgSrc && (
                   <img
-                    src={p.bg_image_url}
+                    src={bgSrc}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
@@ -72,11 +75,11 @@ return (
                     <div className="flex items-center gap-1">
                       {isMe && (
                         <span className="rounded-full border border-white/15 bg-black/60 px-2 py-0.5 text-[9px] font-bold text-zinc-200 backdrop-blur-sm">
-                          You
+                          {t.you}
                         </span>
                       )}
                       {isSelected && (
-                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${pTheme.badge}`}>
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border bg-black/70 ${pTheme.badge}`}>
                           <Check className="h-3 w-3" />
                         </span>
                       )}
@@ -84,9 +87,7 @@ return (
                   </div>
 
                   <div className="inline-block max-w-full self-start rounded-xl border border-white/10 bg-black/70 px-2.5 py-1 backdrop-blur-md">
-                    <p className="truncate text-xs font-bold text-white">
-                      {p.username}
-                    </p>
+                    <p className="truncate text-xs font-bold text-white">{p.username}</p>
                   </div>
                 </div>
               </button>

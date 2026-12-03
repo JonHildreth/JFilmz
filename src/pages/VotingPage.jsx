@@ -3,6 +3,7 @@ import { Plus, ThumbsUp, Crown, Trash2, Film, Clock, Users, Sparkles, MessageCir
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
+import { useLang } from '../lib/i18n'
 import MovieSearchModal from '../components/MovieSearchModal'
 import { MovieInfoButton, MovieInfoPanel } from '../components/MovieInfo'
 import CommentsModal from '../components/CommentsModal'
@@ -23,6 +24,7 @@ function NomineeCard({
   onOpenComments,
   onDelete,
 }) {
+  const { t } = useLang()
   const favMatches = useFavMatch(movie, profiles)
   const hasFav = favMatches.length > 0
 
@@ -62,16 +64,16 @@ function NomineeCard({
               <h3 className="truncate font-bold text-white">{movie.title}</h3>
               {isLeader && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300">
-                  <Crown className="h-3 w-3" /> Leading
+                  <Crown className="h-3 w-3" /> {t.leading}
                 </span>
               )}
             </div>
             <p className="text-xs text-zinc-400">
-              {movie.release_year} • Nominated by {getUsername(movie.picked_by)}
+              {movie.release_year} • {t.nominatedBy} {getUsername(movie.picked_by)}
             </p>
             {movieVotes.length > 0 && (
               <p className="mt-1 truncate text-[11px] text-zinc-500">
-                Votes: {movieVotes.map((v) => getUsername(v.user_id)).join(', ')}
+                {t.votesLabel} {movieVotes.map((v) => getUsername(v.user_id)).join(', ')}
               </p>
             )}
           </div>
@@ -98,7 +100,7 @@ function NomineeCard({
               className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2 py-1 text-[11px] font-semibold text-zinc-400 hover:border-zinc-700 hover:text-white"
             >
               <MessageCircle className="h-3 w-3" />
-              {commentCount > 0 ? commentCount : 'Chat'}
+              {commentCount > 0 ? commentCount : t.chat}
             </button>
 
             {canDelete && (
@@ -128,6 +130,7 @@ export default function VotingPage({
   profiles,
   onRefresh,
 }) {
+  const { lang, t } = useLang()
   const [searchOpen, setSearchOpen] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
   const [commentTarget, setCommentTarget] = useState(null)
@@ -140,6 +143,7 @@ export default function VotingPage({
   const isAdmin = Boolean(myProfile?.is_admin)
   const getProfile = (uid) => profiles.find((p) => p.id === uid)
   const getUsername = (uid) => getProfile(uid)?.username || 'Member'
+  const dateLocale = lang === 'id' ? 'id-ID' : 'en-US'
 
   const uniqueVoters = new Set(votes.map((v) => v.user_id)).size
   const watchStillActive =
@@ -154,7 +158,7 @@ export default function VotingPage({
       }
       const ms = new Date(clubSettings.vote_ends_at).getTime() - Date.now()
       if (ms <= 0) {
-        setTimeLeftText('Ending now...')
+        setTimeLeftText('...')
         supabase.rpc('resolve_vote_if_ready').then(({ data }) => {
           if (data) onRefresh()
         })
@@ -164,9 +168,9 @@ export default function VotingPage({
       const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60))
       if (hrs >= 24) {
         const d = Math.floor(hrs / 24)
-        setTimeLeftText(`${d}d ${hrs % 24}h left`)
+        setTimeLeftText(`${d}d ${hrs % 24}h`)
       } else {
-        setTimeLeftText(`${hrs}h ${mins}m left`)
+        setTimeLeftText(`${hrs}h ${mins}m`)
       }
     }
 
@@ -236,8 +240,8 @@ export default function VotingPage({
     <div className="space-y-5 pb-8">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-red-400">Club Ballot</p>
-          <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">Next Watch Vote</h1>
+          <p className="text-xs font-semibold uppercase tracking-widest text-red-400">{t.clubBallot}</p>
+          <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">{t.nextWatchVote}</h1>
         </div>
         {user && (
           <button
@@ -245,7 +249,7 @@ export default function VotingPage({
             className="flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-red-500 to-red-700 px-3 py-2 text-xs font-bold text-white shadow-lg shadow-red-950/50 hover:from-red-400 hover:to-red-600"
           >
             <Plus className="h-4 w-4" />
-            Nominate
+            {t.nominate}
           </button>
         )}
       </div>
@@ -254,7 +258,7 @@ export default function VotingPage({
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
             <Users className="h-3.5 w-3.5 text-red-400" />
-            {uniqueVoters} / {profiles.length} voted
+            {uniqueVoters} / {profiles.length} {t.voted}
           </span>
           {timeLeftText && (
             <span className="inline-flex items-center gap-1 text-zinc-400">
@@ -269,7 +273,7 @@ export default function VotingPage({
             onClick={() => setTimerOpen(true)}
             className="rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700"
           >
-            {clubSettings?.vote_ends_at ? 'Edit Timer' : 'Set Timer'}
+            {clubSettings?.vote_ends_at ? t.editTimer : t.setTimer}
           </button>
         )}
       </div>
@@ -278,22 +282,22 @@ export default function VotingPage({
         <div className="flex items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5 text-xs text-zinc-300">
           <Clock className="h-3.5 w-3.5 shrink-0 text-red-400" />
           <span>
-            Voting stays open until <strong>{currentWatch.title}</strong> finishes on{' '}
+            {t.votingOpenPrefix} <strong>{currentWatch.title}</strong> {t.finishesOn}{' '}
             <strong>
-              {new Date(currentWatch.due_date + 'T00:00:00').toLocaleDateString('en-US', {
+              {new Date(currentWatch.due_date + 'T00:00:00').toLocaleDateString(dateLocale, {
                 month: 'short',
                 day: 'numeric',
               })}
             </strong>{' '}
-            — you can switch your vote anytime!
+            {t.switchAnytime}
           </span>
         </div>
       )}
 
       {sortedCandidates.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
-          <p className="font-semibold text-zinc-300">No nominees yet</p>
-          <p className="mt-1 text-xs text-zinc-500">Nominate a movie to kick off the vote!</p>
+          <p className="font-semibold text-zinc-300">{t.noNominees}</p>
+          <p className="mt-1 text-xs text-zinc-500">{t.noNomineesHint}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -340,7 +344,7 @@ export default function VotingPage({
         profiles={profiles}
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
-        title="Nominate a movie..."
+        title={t.nominateMovieTitle}
         onSelect={handleNominate}
       />
 
@@ -356,27 +360,25 @@ export default function VotingPage({
       {timerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
           <form onSubmit={handleSaveTimer} className="w-full max-w-sm rounded-2xl border border-red-950/60 bg-zinc-900 p-5">
-            <h3 className="text-lg font-bold text-white">Vote Round Settings</h3>
-            <p className="mt-1 text-xs text-zinc-400">
-              Winner auto-promotes when all members vote OR when the timer hits zero.
-            </p>
+            <h3 className="text-lg font-bold text-white">{t.voteSettings}</h3>
+            <p className="mt-1 text-xs text-zinc-400">{t.voteSettingsDesc}</p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Vote Closes In</label>
+                <label className="mb-1 block text-xs text-zinc-400">{t.voteClosesIn}</label>
                 <select
                   value={hours}
                   onChange={(e) => setHours(e.target.value)}
                   className="w-full rounded-xl border border-zinc-700 bg-[#070709] px-3 py-2.5 text-base text-white"
                 >
-                  <option value="12">12 Hours</option>
-                  <option value="24">24 Hours</option>
-                  <option value="48">48 Hours (2 Days)</option>
-                  <option value="72">72 Hours (3 Days)</option>
-                  <option value="168">7 Days</option>
+                  <option value="12">12 {t.hoursLabel}</option>
+                  <option value="24">24 {t.hoursLabel}</option>
+                  <option value="48">48 {t.hoursLabel} (2 {t.daysLabel})</option>
+                  <option value="72">72 {t.hoursLabel} (3 {t.daysLabel})</option>
+                  <option value="168">7 {t.daysLabel}</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Days to Watch Winner</label>
+                <label className="mb-1 block text-xs text-zinc-400">{t.daysToWatch}</label>
                 <input
                   type="number"
                   min="1"
@@ -393,13 +395,13 @@ export default function VotingPage({
                 onClick={() => setTimerOpen(false)}
                 className="flex-1 rounded-xl bg-zinc-800 py-2.5 text-xs font-semibold text-zinc-300"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 className="flex-1 rounded-xl bg-gradient-to-b from-red-500 to-red-700 py-2.5 text-xs font-bold text-white"
               >
-                Start Timer
+                {t.startTimer}
               </button>
             </div>
           </form>

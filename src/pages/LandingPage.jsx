@@ -3,6 +3,7 @@ import { Calendar, Star, Film, Clock, MessageCircle, Sparkles } from 'lucide-rea
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
 import { useFavMatch } from '../lib/favMatch'
+import { useLang } from '../lib/i18n'
 import { RatingSliders, RatingBreakdown, calcOverall } from '../components/RatingSliders'
 import { MovieInfoButton, MovieInfoPanel, MovieInfoModal } from '../components/MovieInfo'
 import UserAvatar from '../components/UserAvatar'
@@ -11,6 +12,7 @@ import CommentsModal from '../components/CommentsModal'
 const DEFAULT_SCORES = { plot: 8, acting: 8, visuals: 8, character: 8 }
 
 export default function LandingPage({ currentWatch, pastWatches, reviews, comments, user, profiles, onRefresh }) {
+  const { lang, t } = useLang()
   const [rateOpen, setRateOpen] = useState(false)
   const [scores, setScores] = useState(DEFAULT_SCORES)
   const [myNotes, setMyNotes] = useState('')
@@ -22,14 +24,15 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
   const favMatches = useFavMatch(currentWatch, profiles)
   const getProfile = (uid) => profiles.find((p) => p.id === uid)
   const getUsername = (uid) => getProfile(uid)?.username || 'Member'
+  const dateLocale = lang === 'id' ? 'id-ID' : 'en-US'
 
   function getDaysLeft(dateStr) {
     if (!dateStr) return null
     const diff = Math.ceil((new Date(dateStr + 'T23:59:59') - new Date()) / (1000 * 60 * 60 * 24))
-    if (diff < 0) return 'Overdue'
-    if (diff === 0) return 'Due today!'
-    if (diff === 1) return '1 day left'
-    return `${diff} days left`
+    if (diff < 0) return t.overdue
+    if (diff === 0) return t.dueToday
+    if (diff === 1) return t.dayLeft
+    return `${diff} ${t.daysLeft}`
   }
 
   async function handleSaveReview(e) {
@@ -70,7 +73,6 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
 
   return (
     <div className="relative space-y-6 pb-8">
-      {/* Subtle Breathing Cinema Spotlight Background */}
       <div className="pointer-events-none absolute -top-10 left-1/2 -z-0 h-64 w-72 -translate-x-1/2 rounded-full bg-red-600/15 blur-3xl animate-cinema-breathe" />
 
       <div className="relative z-10">
@@ -79,9 +81,9 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
           </span>
-          Now Playing
+          {t.nowPlaying}
         </p>
-        <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">Current Watch</h1>
+        <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">{t.currentWatch}</h1>
       </div>
 
       {currentWatch ? (
@@ -117,7 +119,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
                     {currentWatch.due_date && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-red-500/35 bg-red-600/15 px-2.5 py-0.5 text-xs font-semibold text-red-300">
                         <Calendar className="h-3 w-3" />
-                        Due {new Date(currentWatch.due_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        {t.due} {new Date(currentWatch.due_date + 'T00:00:00').toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' })}
                       </span>
                     )}
                     {currentWatch.due_date && (
@@ -130,8 +132,8 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
 
                   <h2 className="text-xl font-bold leading-tight text-white">{currentWatch.title}</h2>
                   <p className="mt-0.5 text-xs text-zinc-400">
-                    {currentWatch.release_year} • Won by {getUsername(currentWatch.picked_by)}
-                    {clubAvg && <span className="ml-2 font-bold text-red-400">★ {clubAvg} Club Avg</span>}
+                    {currentWatch.release_year} • {t.wonBy} {getUsername(currentWatch.picked_by)}
+                    {clubAvg && <span className="ml-2 font-bold text-red-400">★ {clubAvg} {t.clubAvg}</span>}
                   </p>
                   {currentWatch.overview && (
                     <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-zinc-400">
@@ -161,7 +163,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
                       }}
                       className="flex-1 rounded-xl bg-gradient-to-b from-red-500 to-red-700 py-2 text-xs font-bold text-white shadow-lg shadow-red-950/50 transition hover:from-red-400 hover:to-red-600"
                     >
-                      {currentReviews.some((r) => r.user_id === user.id) ? 'Edit My Rating' : 'Rate & Review'}
+                      {currentReviews.some((r) => r.user_id === user.id) ? t.editMyRating : t.rateReview}
                     </button>
                   )}
                   <MovieInfoButton
@@ -178,7 +180,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
           {currentReviews.length > 0 && (
             <div className="border-t border-red-950/40 bg-[#070709]/70 p-4">
               <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Club Check-Ins ({currentReviews.length})
+                {t.clubCheckIns} ({currentReviews.length})
               </p>
               <div className="space-y-2.5">
                 {currentReviews.map((rev) => {
@@ -214,7 +216,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
                           className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2 py-0.5 text-[11px] text-zinc-400 hover:border-zinc-700 hover:text-white"
                         >
                           <MessageCircle className="h-3 w-3" />
-                          {commentCount > 0 ? commentCount : 'Comment'}
+                          {commentCount > 0 ? commentCount : t.comment}
                         </button>
                       </div>
                     </div>
@@ -227,17 +229,15 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
       ) : (
         <div className="relative z-10 rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
           <Film className="mx-auto mb-3 h-10 w-10 text-zinc-700" />
-          <p className="font-semibold text-zinc-300">No Current Watch yet</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Head to the <span className="font-semibold text-red-400">Vote</span> tab—the winning movie automatically lands here once everyone votes or the timer ends!
-          </p>
+          <p className="font-semibold text-zinc-300">{t.noCurrentWatch}</p>
+          <p className="mt-1 text-xs text-zinc-500">{t.noCurrentHint}</p>
         </div>
       )}
 
       {pastWatches.length > 0 && (
         <div className="relative z-10">
           <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
-            Past Club Watches <span className="text-[11px] font-normal text-zinc-600">(tap for info)</span>
+            {t.pastWatches} <span className="text-[11px] font-normal text-zinc-600">{t.tapForInfo}</span>
           </h3>
           <div className="grid grid-cols-3 gap-3">
             {pastWatches.map((m) => (
@@ -279,7 +279,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
       {rateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-sm">
           <form onSubmit={handleSaveReview} className="w-full max-w-sm rounded-2xl border border-red-950/60 bg-zinc-900 p-5">
-            <h3 className="mb-3 text-lg font-bold text-white">Rate {currentWatch?.title}</h3>
+            <h3 className="mb-3 text-lg font-bold text-white">{t.rateTitle} {currentWatch?.title}</h3>
 
             <RatingSliders scores={scores} onChange={setScores} />
 
@@ -287,7 +287,7 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
               rows={3}
               value={myNotes}
               onChange={(e) => setMyNotes(e.target.value)}
-              placeholder="Write your quick thoughts or hot take..."
+              placeholder={t.quickThoughts}
               className="mt-4 w-full rounded-xl border border-zinc-700 bg-[#070709] p-3 text-base text-white outline-none focus:border-red-500"
             />
             <div className="mt-4 flex gap-2">
@@ -296,14 +296,14 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
                 onClick={() => setRateOpen(false)}
                 className="flex-1 rounded-xl bg-zinc-800 py-2.5 text-xs font-semibold text-zinc-300"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="flex-1 rounded-xl bg-gradient-to-b from-red-500 to-red-700 py-2.5 text-xs font-bold text-white"
               >
-                {saving ? 'Saving...' : 'Save Review'}
+                {saving ? t.saving : t.saveReview}
               </button>
             </div>
           </form>

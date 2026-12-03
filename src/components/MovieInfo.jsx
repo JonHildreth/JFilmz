@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Info, ChevronUp, Clock, Film, Users, X, Tv } from 'lucide-react'
 import { getMovieFullInfo, getPosterUrl } from '../lib/tmdb'
+import { useLang } from '../lib/i18n'
 
 export function MovieInfoButton({ expanded, onToggle }) {
+  const { t } = useLang()
   return (
     <button
       type="button"
@@ -14,12 +16,13 @@ export function MovieInfoButton({ expanded, onToggle }) {
       }`}
     >
       {expanded ? <ChevronUp className="h-3 w-3" /> : <Info className="h-3 w-3" />}
-      {expanded ? 'Hide' : 'Info'}
+      {expanded ? t.hide : t.info}
     </button>
   )
 }
 
 export function MovieInfoPanel({ tmdbId }) {
+  const { lang, t } = useLang()
   const [info, setInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -29,7 +32,7 @@ export function MovieInfoPanel({ tmdbId }) {
     setLoading(true)
     setError(false)
 
-    getMovieFullInfo(tmdbId)
+    getMovieFullInfo(tmdbId, lang)
       .then((data) => {
         if (active) setInfo(data)
       })
@@ -43,12 +46,12 @@ export function MovieInfoPanel({ tmdbId }) {
     return () => {
       active = false
     }
-  }, [tmdbId])
+  }, [tmdbId, lang])
 
   if (loading) {
     return (
       <div className="mt-3 border-t border-white/10 pt-3 text-xs text-zinc-500">
-        Loading synopsis, streaming & scores...
+        {t.loadingInfo}
       </div>
     )
   }
@@ -56,19 +59,15 @@ export function MovieInfoPanel({ tmdbId }) {
   if (error || !info) {
     return (
       <div className="mt-3 border-t border-white/10 pt-3 text-xs text-rose-400">
-        Couldn’t load movie details right now.
+        {t.infoError}
       </div>
     )
   }
 
   return (
     <div className="mt-3 space-y-2.5 border-t border-white/10 pt-3 text-xs">
-      {/* Full Synopsis */}
-      {info.overview && (
-        <p className="leading-relaxed text-zinc-300">{info.overview}</p>
-      )}
+      {info.overview && <p className="leading-relaxed text-zinc-300">{info.overview}</p>}
 
-      {/* External Scores + Runtime */}
       <div className="flex flex-wrap items-center gap-2">
         {info.imdbScore && (
           <span className="inline-flex items-center gap-1 rounded-lg border border-yellow-500/30 bg-yellow-500/15 px-2 py-0.5 font-bold text-yellow-300">
@@ -102,11 +101,10 @@ export function MovieInfoPanel({ tmdbId }) {
         <p className="text-[10px] text-amber-400/80">Ratings: {info.ratingsError}</p>
       )}
 
-      {/* Where to Stream */}
       {info.providers?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
-            <Tv className="h-3 w-3" /> Stream:
+            <Tv className="h-3 w-3" /> {t.stream}
           </span>
           {info.providers.map((p) => (
             <div
@@ -121,7 +119,6 @@ export function MovieInfoPanel({ tmdbId }) {
         </div>
       )}
 
-      {/* Genres */}
       {info.genres.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {info.genres.map((g) => (
@@ -135,13 +132,12 @@ export function MovieInfoPanel({ tmdbId }) {
         </div>
       )}
 
-      {/* Director & Starring Cast */}
       <div className="space-y-1 text-zinc-300">
         {info.director && (
           <p className="flex items-start gap-1.5">
             <Film className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
             <span>
-              <span className="text-zinc-500">Director:</span> {info.director}
+              <span className="text-zinc-500">{t.director}</span> {info.director}
             </span>
           </p>
         )}
@@ -149,7 +145,7 @@ export function MovieInfoPanel({ tmdbId }) {
           <p className="flex items-start gap-1.5">
             <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
             <span>
-              <span className="text-zinc-500">Starring:</span> {info.cast.join(', ')}
+              <span className="text-zinc-500">{t.starring}</span> {info.cast.join(', ')}
             </span>
           </p>
         )}

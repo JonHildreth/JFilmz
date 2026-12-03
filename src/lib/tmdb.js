@@ -15,10 +15,11 @@ function getRegionCode() {
   return 'US'
 }
 
-export async function searchMovies(query) {
+export async function searchMovies(query, lang = 'en') {
   if (!query.trim()) return []
+  const langParam = lang === 'id' ? '&language=id-ID' : ''
   const res = await fetch(
-    `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(query)}&include_adult=false`
+    `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(query)}&include_adult=false${langParam}`
   )
   if (!res.ok) throw new Error('Failed to search TMDB')
   const data = await res.json()
@@ -30,15 +31,29 @@ export function getPosterUrl(path, size = 'w500') {
   return `https://image.tmdb.org/t/p/${size}${path}`
 }
 
-export async function getMovieFullInfo(tmdbId) {
+export async function getMovieFullInfo(tmdbId, lang = 'en') {
   if (!tmdbId) return null
-  if (detailsCache.has(tmdbId)) return detailsCache.get(tmdbId)
+  const cacheKey = `${tmdbId}-${lang}`
+  if (detailsCache.has(cacheKey)) return detailsCache.get(cacheKey)
 
+  const langParam = lang === 'id' ? '&language=id-ID' : ''
   const tmdbRes = await fetch(
-    `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_KEY}&append_to_response=credits,watch/providers`
+    `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_KEY}&append_to_response=credits,watch/providers${langParam}`
   )
   if (!tmdbRes.ok) throw new Error('Failed to load movie details')
   const tmdb = await tmdbRes.json()
+
+  // Fallback to English synopsis if TMDB doesn't have an Indonesian one for this film
+  let overview = tmdb.overview || ''
+  if (lang === 'id' && !overview) {
+    try {
+      const enRes = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_KEY}`)
+      const enData = await enRes.json()
+      overview = enData.overview || ''
+    } catch {
+      // ignore
+    }
+  }
 
   const genres = (tmdb.genres || []).map((g) => g.name)
   const director =
@@ -62,7 +77,7 @@ export async function getMovieFullInfo(tmdbId) {
   let ratingsError = null
 
   if (!MDBLIST_KEY) {
-    ratingsError = 'Add VITE_MDBLIST_API_KEY to .env.local & restart npm run dev'
+    ratingsError = 'Add VITE_MDBLIST_API_KEY to .env.local'
   } else {
     try {
       const mdbRes = await fetch(
@@ -88,7 +103,7 @@ export async function getMovieFullInfo(tmdbId) {
   const info = {
     title: tmdb.title,
     year: tmdb.release_date?.slice(0, 4) || '',
-    overview: tmdb.overview || '',
+    overview,
     poster_path: tmdb.poster_path,
     genres,
     director,
@@ -102,7 +117,7 @@ export async function getMovieFullInfo(tmdbId) {
     ratingsError,
   }
 
-  detailsCache.set(tmdbId, info)
+  detailsCache.set(cacheKey, info)
   return info
 }
 

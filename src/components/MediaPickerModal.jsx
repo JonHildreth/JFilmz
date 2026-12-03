@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { X, Upload, Check, Trash2 } from 'lucide-react'
-import { ALL_AVATARS, ALL_BACKGROUNDS } from '../lib/themes'
+import { ALL_AVATARS, ALL_BACKGROUNDS, resolveMediaUrl } from '../lib/themes'
 import { uploadProfileImage } from '../lib/imageUpload'
+import { useLang } from '../lib/i18n'
 
 export default function MediaPickerModal({
   mode,
@@ -10,12 +11,14 @@ export default function MediaPickerModal({
   onSelectUrl,
   onClose,
 }) {
+  const { t } = useLang()
   const [uploading, setUploading] = useState(false)
 
   if (!mode) return null
 
   const isAvatar = mode === 'avatar'
   const items = isAvatar ? ALL_AVATARS : ALL_BACKGROUNDS
+  const resolvedCurrent = resolveMediaUrl(currentUrl, isAvatar ? 'avatar' : 'bg')
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0]
@@ -33,6 +36,12 @@ export default function MediaPickerModal({
     }
   }
 
+  async function handlePickPreset(item) {
+    const valueToSave = item.url.startsWith('data:') ? item.url : `preset:${item.id}`
+    await onSelectUrl(valueToSave)
+    onClose()
+  }
+
   return (
     <div
       onClick={onClose}
@@ -45,10 +54,10 @@ export default function MediaPickerModal({
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Profile Customization
+              {t.profileCustom}
             </p>
             <h2 className="font-cinema text-lg font-bold tracking-wide text-white">
-              {isAvatar ? 'Choose Avatar' : 'Choose Background'}
+              {isAvatar ? t.chooseAvatar : t.chooseBackground}
             </h2>
           </div>
           <button
@@ -62,7 +71,7 @@ export default function MediaPickerModal({
         <div className="flex items-center gap-2 border-b border-zinc-900 px-4 py-3">
           <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800">
             <Upload className="h-4 w-4" />
-            {uploading ? 'Uploading...' : 'Upload Your Own Photo'}
+            {uploading ? t.uploading : t.uploadPhoto}
             <input
               type="file"
               accept="image/*"
@@ -82,7 +91,7 @@ export default function MediaPickerModal({
               className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs font-semibold text-zinc-400 hover:border-rose-500/40 hover:text-rose-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear
+              {t.clear}
             </button>
           )}
         </div>
@@ -90,21 +99,18 @@ export default function MediaPickerModal({
         <div className="overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {items.length === 0 && (
             <p className="py-8 text-center text-xs text-zinc-500">
-              No backgrounds in <code className="text-zinc-300">src/assets/backgrounds/</code> yet — upload one above or drop images into that folder!
+              No backgrounds in <code className="text-zinc-300">src/assets/backgrounds/</code> yet.
             </p>
           )}
           {isAvatar ? (
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               {items.map((item) => {
-                const selected = currentUrl === item.url
+                const selected = resolvedCurrent === item.url
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={async () => {
-                      await onSelectUrl(item.url)
-                      onClose()
-                    }}
+                    onClick={() => handlePickPreset(item)}
                     className={`group flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition ${
                       selected
                         ? 'border-white bg-white/10'
@@ -129,15 +135,12 @@ export default function MediaPickerModal({
           ) : (
             <div className="grid grid-cols-2 gap-3">
               {items.map((item) => {
-                const selected = currentUrl === item.url
+                const selected = resolvedCurrent === item.url
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={async () => {
-                      await onSelectUrl(item.url)
-                      onClose()
-                    }}
+                    onClick={() => handlePickPreset(item)}
                     className={`group relative aspect-video overflow-hidden rounded-2xl border text-left transition ${
                       selected ? 'border-white ring-2 ring-white/50' : 'border-zinc-800 hover:border-zinc-600'
                     }`}

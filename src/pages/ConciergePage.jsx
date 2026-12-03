@@ -3,27 +3,28 @@ import { Sparkles, Users, User, Plus, Check, Film, RefreshCw, X } from 'lucide-r
 import { supabase } from '../lib/supabase'
 import { searchMovies, getPosterUrl } from '../lib/tmdb'
 import { fetchCreditsBrief, useFavMatch } from '../lib/favMatch'
+import { useLang } from '../lib/i18n'
 import { MovieInfoPanel } from '../components/MovieInfo'
 
 const GENRE_CATEGORIES = [
-  'Thriller',
-  'Crime',
-  'Sci-Fi',
-  'Action',
-  'Horror',
-  'Mystery',
-  'Drama',
-  'Comedy',
+  { val: 'Thriller', en: 'Thriller', id: 'Thriller' },
+  { val: 'Crime', en: 'Crime', id: 'Kriminal' },
+  { val: 'Sci-Fi', en: 'Sci-Fi', id: 'Sci-Fi' },
+  { val: 'Action', en: 'Action', id: 'Aksi' },
+  { val: 'Horror', en: 'Horror', id: 'Horor' },
+  { val: 'Mystery', en: 'Mystery', id: 'Misteri' },
+  { val: 'Drama', en: 'Drama', id: 'Drama' },
+  { val: 'Comedy', en: 'Comedy', id: 'Komedi' },
 ]
 
 const VIBE_CATEGORIES = [
-  '90s Classic',
-  '2000s',
-  '2020+',
-  'Under 2h',
-  'Mind-Bending',
-  'Hidden Gem',
-  'Visual Feast',
+  { val: '90s Classic', en: '90s Classic', id: 'Klasik 90-an' },
+  { val: '2000s', en: '2000s', id: '2000-an' },
+  { val: '2020+', en: '2020+', id: 'Terbaru (2020+)' },
+  { val: 'Under 2h', en: 'Under 2h', id: 'Di Bawah 2 Jam' },
+  { val: 'Mind-Bending', en: 'Mind-Bending', id: 'Mind-Bending' },
+  { val: 'Hidden Gem', en: 'Hidden Gem', id: 'Hidden Gem' },
+  { val: 'Visual Feast', en: 'Visual Feast', id: 'Visual Memukau' },
 ]
 
 function PickPosterCard({ pick, index, isSelected, profiles, onSelect }) {
@@ -83,6 +84,7 @@ function PickPosterCard({ pick, index, isSelected, profiles, onSelect }) {
 }
 
 function SelectedPickDetails({ pick, profiles, clubMovies, user, nominatingId, onNominate, onClose }) {
+  const { t } = useLang()
   const tmdb = pick.tmdb
   const favMatches = useFavMatch(tmdb ? { tmdb_id: tmdb.id } : null, profiles)
   const alreadyOnBallot =
@@ -139,13 +141,13 @@ function SelectedPickDetails({ pick, profiles, clubMovies, user, nominatingId, o
           >
             {alreadyOnBallot ? (
               <>
-                <Check className="h-4 w-4" /> Already on Ballot
+                <Check className="h-4 w-4" /> {t.alreadyOnBallot}
               </>
             ) : nominatingId === tmdb.id ? (
-              'Adding to Vote Ballot...'
+              t.addingBallot
             ) : (
               <>
-                <Plus className="h-4 w-4" /> Nominate for Next Watch
+                <Plus className="h-4 w-4" /> {t.nominateNext}
               </>
             )}
           </button>
@@ -163,15 +165,10 @@ export default function ConciergePage({
   user,
   onRefresh,
 }) {
+  const { lang, t } = useLang()
   const [mode, setMode] = useState('solo')
   const [prompt, setPrompt] = useState('')
   const [selectedCats, setSelectedCats] = useState([])
-
-  function toggleCategory(cat) {
-    setSelectedCats((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
-    )
-  }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [intro, setIntro] = useState('')
@@ -181,9 +178,15 @@ export default function ConciergePage({
   const [nominatingId, setNominatingId] = useState(null)
   const [runKey, setRunKey] = useState(0)
 
+  function toggleCategory(catVal) {
+    setSelectedCats((prev) =>
+      prev.includes(catVal) ? prev.filter((c) => c !== catVal) : [...prev, catVal]
+    )
+  }
+
   function getExclusions() {
     const excludedIds = new Set()
-    const excludedTitles = new Set(seenSuggestions.map((t) => t.toLowerCase().trim()))
+    const excludedTitles = new Set(seenSuggestions.map((item) => item.toLowerCase().trim()))
 
     clubMovies.forEach((m) => {
       if (m.tmdb_id) excludedIds.add(Number(m.tmdb_id))
@@ -200,7 +203,6 @@ export default function ConciergePage({
       if (l.title) excludedTitles.add(l.title.toLowerCase().trim())
     })
 
-    // Also include any movie a member reviewed via clubReviews
     const relevantReviews =
       mode === 'club'
         ? clubReviews
@@ -286,6 +288,7 @@ export default function ConciergePage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode,
+          lang,
           prompt: [
             selectedCats.length ? `Categories: ${selectedCats.join(', ')}` : '',
             prompt.trim(),
@@ -298,14 +301,14 @@ export default function ConciergePage({
       })
 
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to get AI picks')
+      if (!res.ok) throw new Error(data.error || 'Failed to get picks')
 
       const aiPicks = data.picks || []
 
       const hydrated = await Promise.all(
         aiPicks.map(async (pick) => {
           try {
-            const results = await searchMovies(pick.title)
+            const results = await searchMovies(pick.title, lang)
             const exact =
               results.find((r) =>
                 pick.year ? r.release_date?.startsWith(String(pick.year)) : false
@@ -317,7 +320,6 @@ export default function ConciergePage({
         })
       )
 
-      // Hard-filter out anything already watched, reviewed, or nominated!
       const freshThree = hydrated
         .filter((item) => {
           if (!item.tmdb) return false
@@ -371,10 +373,10 @@ export default function ConciergePage({
     <div className="space-y-5 pb-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-red-400">
-          Concierge
+          {t.conciergeSub}
         </p>
         <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">
-          Next Watch Picks
+          {t.nextWatchPicks}
         </h1>
       </div>
 
@@ -393,7 +395,7 @@ export default function ConciergePage({
             }`}
           >
             <User className="h-3.5 w-3.5" />
-            My Taste
+            {t.myTaste}
           </button>
           <button
             type="button"
@@ -405,16 +407,14 @@ export default function ConciergePage({
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            Club Blend
+            {t.clubBlend}
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {/* Genre Categories */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Genres & Vibes
+              {t.genresVibes}
             </span>
             {selectedCats.length > 0 && (
               <button
@@ -422,56 +422,55 @@ export default function ConciergePage({
                 onClick={() => setSelectedCats([])}
                 className="text-[10px] font-semibold text-red-400 hover:underline"
               >
-                Clear ({selectedCats.length})
+                {t.clear} ({selectedCats.length})
               </button>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {GENRE_CATEGORIES.map((cat) => {
-              const active = selectedCats.includes(cat)
+              const active = selectedCats.includes(cat.val)
               return (
                 <button
-                  key={cat}
+                  key={cat.val}
                   type="button"
-                  onClick={() => toggleCategory(cat)}
+                  onClick={() => toggleCategory(cat.val)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     active
                       ? 'border-red-500/60 bg-red-600/25 text-red-200'
                       : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  {cat}
+                  {lang === 'id' ? cat.id : cat.en}
                 </button>
               )
             })}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {VIBE_CATEGORIES.map((cat) => {
-              const active = selectedCats.includes(cat)
+              const active = selectedCats.includes(cat.val)
               return (
                 <button
-                  key={cat}
+                  key={cat.val}
                   type="button"
-                  onClick={() => toggleCategory(cat)}
+                  onClick={() => toggleCategory(cat.val)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     active
                       ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
                       : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  {cat}
+                  {lang === 'id' ? cat.id : cat.en}
                 </button>
               )
             })}
           </div>
-        </div>
         </div>
 
         <input
           type="text"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Optional vibe (e.g. Snatch meets The Departed)..."
+          placeholder={t.promptPlaceholder}
           className="w-full rounded-xl border border-zinc-800 bg-[#070709] px-3.5 py-2.5 text-base text-white outline-none focus:border-red-500"
         />
 
@@ -483,12 +482,12 @@ export default function ConciergePage({
           {loading ? (
             <>
               <RefreshCw className="h-4 w-4 animate-spin" />
-              Reading {mode === 'club' ? 'Club' : 'Your'} Taste DNA...
+              {t.readingTaste}
             </>
           ) : (
             <>
               <Sparkles className="h-4 w-4" />
-              {picks.length > 0 ? 'Find 3 New Movies' : 'Find 3 Movies'}
+              {picks.length > 0 ? t.find3New : t.find3}
             </>
           )}
         </button>
@@ -500,12 +499,11 @@ export default function ConciergePage({
         </div>
       )}
 
-      {/* 3 Side-by-Side Posters (1... 2... 3...) */}
       {!loading && picks.length > 0 && (
         <div key={runKey} className="space-y-4">
           {intro && (
             <p className="animate-pick-reveal px-1 text-xs italic text-zinc-400">
-              “{intro}” <span className="not-italic text-zinc-600">(tap a poster)</span>
+              “{intro}” <span className="not-italic text-zinc-600">{t.tapPoster}</span>
             </p>
           )}
 

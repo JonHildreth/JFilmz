@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search, X, User } from 'lucide-react'
 import { searchPeople, getPosterUrl } from '../lib/tmdb'
+import { useLang } from '../lib/i18n'
 
 export default function PersonSearchModal({
   isOpen,
@@ -11,6 +12,7 @@ export default function PersonSearchModal({
   preferDepartment = null,
   hasExisting = false,
 }) {
+  const { t } = useLang()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
@@ -63,7 +65,7 @@ export default function PersonSearchModal({
             onClick={onClear}
             className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-zinc-400 hover:text-rose-400"
           >
-            Clear
+            {t.clear}
           </button>
         )}
         <button onClick={onClose} className="rounded-xl bg-zinc-800 p-2.5 text-zinc-300 hover:bg-zinc-700">
@@ -72,9 +74,9 @@ export default function PersonSearchModal({
       </div>
 
       <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto p-4">
-        {loading && <p className="py-8 text-center text-sm text-zinc-400">Searching TMDB...</p>}
+        {loading && <p className="py-8 text-center text-sm text-zinc-400">{t.searchingTmdb}</p>}
         {!loading && query && results.length === 0 && (
-          <p className="py-8 text-center text-sm text-zinc-400">No matches found.</p>
+          <p className="py-8 text-center text-sm text-zinc-400">{t.noPeopleFound}</p>
         )}
         <div className="space-y-2.5">
           {results.map((person) => {
@@ -103,7 +105,9 @@ export default function PersonSearchModal({
                   <p className="truncate font-semibold text-white">{person.name}</p>
                   <p className="text-xs text-zinc-400">{person.known_for_department || 'Film'}</p>
                   {knownFor && (
-                    <p className="mt-0.5 truncate text-[11px] text-zinc-500">Known for: {knownFor}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+                      {t.knownFor} {knownFor}
+                    </p>
                   )}
                 </div>
               </button>

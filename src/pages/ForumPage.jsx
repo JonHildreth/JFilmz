@@ -13,25 +13,19 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getPosterUrl } from '../lib/tmdb'
+import { useLang } from '../lib/i18n'
 import UserAvatar from '../components/UserAvatar'
 import MovieSearchModal from '../components/MovieSearchModal'
 import { MovieInfoButton, MovieInfoPanel } from '../components/MovieInfo'
 
-const CATEGORIES = [
-  { key: 'All', label: 'All' },
-  { key: 'Film Talk', label: '🎬 Film Talk' },
-  { key: 'Spoilers', label: '🎭 Spoilers' },
-  { key: 'Ideas', label: '💡 Ideas' },
-]
-
-function timeAgo(iso) {
+function timeAgo(iso, justNowLabel) {
   const sec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (sec < 60) return 'Just now'
+  if (sec < 60) return justNowLabel
   const min = Math.floor(sec / 60)
-  if (min < 60) return `${min}m ago`
+  if (min < 60) return `${min}m`
   const hr = Math.floor(min / 60)
-  if (hr < 24) return `${hr}h ago`
-  return `${Math.floor(hr / 24)}d ago`
+  if (hr < 24) return `${hr}h`
+  return `${Math.floor(hr / 24)}d`
 }
 
 function ThreadModal({
@@ -41,13 +35,15 @@ function ThreadModal({
   profiles,
   user,
   isAdmin,
+  getCategoryLabel,
   onClose,
   onToggleUpvote,
   onDeletePost,
   onRefresh,
 }) {
+  const { t } = useLang()
   const [body, setBody] = useState('')
-  const [replyingTo, setReplyingTo] = useState(null) // { id, userId, username }
+  const [replyingTo, setReplyingTo] = useState(null)
   const [sending, setSending] = useState(false)
   const [infoExpanded, setInfoExpanded] = useState(false)
   const [spoilerRevealed, setSpoilerRevealed] = useState(false)
@@ -106,14 +102,13 @@ function ThreadModal({
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-3xl border border-zinc-800 bg-[#0b0b0f] shadow-2xl sm:rounded-3xl"
       >
-        {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <UserAvatar profile={author} size="sm" />
             <div>
               <p className="text-xs font-bold text-white">{author?.username || 'Member'}</p>
               <p className="text-[10px] text-zinc-500">
-                {post.category} • {timeAgo(post.created_at)}
+                {getCategoryLabel(post.category)} • {timeAgo(post.created_at, t.justNow)}
               </p>
             </div>
           </div>
@@ -123,7 +118,6 @@ function ThreadModal({
                 type="button"
                 onClick={() => onDeletePost(post.id)}
                 className="rounded-xl p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
-                title="Delete thread"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -137,7 +131,6 @@ function ThreadModal({
           </div>
         </div>
 
-        {/* Thread Body + Replies */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           <div>
             <h2 className="text-lg font-bold leading-snug text-white">{post.title}</h2>
@@ -150,7 +143,7 @@ function ThreadModal({
               >
                 <p className="select-none text-xs text-zinc-300 blur-sm">{post.body}</p>
                 <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/55 text-xs font-bold text-red-300">
-                  <Eye className="h-4 w-4" /> Spoiler — Tap to Reveal
+                  <Eye className="h-4 w-4" /> {t.spoilerReveal}
                 </span>
               </button>
             ) : (
@@ -159,7 +152,6 @@ function ThreadModal({
               </p>
             )}
 
-            {/* Attached Movie Card */}
             {post.tmdb_id && (
               <div className="mt-3 rounded-2xl border border-zinc-800 bg-zinc-950/80 p-3">
                 <div className="flex items-center gap-3">
@@ -202,17 +194,14 @@ function ThreadModal({
                 {postUpvotes.length}
               </button>
               <span className="text-xs text-zinc-500">
-                {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}
+                {postComments.length} {t.commentsLabel.toLowerCase()}
               </span>
             </div>
           </div>
 
-          {/* Comments List */}
           <div className="space-y-2.5 border-t border-zinc-800/80 pt-4">
             {postComments.length === 0 ? (
-              <p className="py-4 text-center text-xs text-zinc-500">
-                No comments yet. Drop your thoughts below!
-              </p>
+              <p className="py-4 text-center text-xs text-zinc-500">{t.noForumComments}</p>
             ) : (
               postComments.map((c) => {
                 const commenter = getProfile(c.user_id)
@@ -228,7 +217,9 @@ function ThreadModal({
                           <span className="text-xs font-bold text-white">
                             {commenter?.username || 'Member'}
                           </span>
-                          <span className="text-[10px] text-zinc-500">{timeAgo(c.created_at)}</span>
+                          <span className="text-[10px] text-zinc-500">
+                            {timeAgo(c.created_at, t.justNow)}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           {user && (
@@ -243,7 +234,7 @@ function ThreadModal({
                               }
                               className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400 hover:text-red-400"
                             >
-                              <CornerUpLeft className="h-3 w-3" /> Reply
+                              <CornerUpLeft className="h-3 w-3" /> {t.reply}
                             </button>
                           )}
                           {canDeleteComment && (
@@ -273,7 +264,6 @@ function ThreadModal({
           </div>
         </div>
 
-        {/* Sticky Comment Composer */}
         {user && (
           <form
             onSubmit={handleSendComment}
@@ -282,7 +272,7 @@ function ThreadModal({
             {replyingTo && (
               <div className="mb-2 flex items-center justify-between rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-1 text-[11px] text-red-300">
                 <span>
-                  Replying to <strong>@{replyingTo.username}</strong> (will notify them)
+                  {t.replyingTo} <strong>@{replyingTo.username}</strong> {t.willNotify}
                 </span>
                 <button
                   type="button"
@@ -298,7 +288,7 @@ function ThreadModal({
                 type="text"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder={replyingTo ? `Reply to @${replyingTo.username}...` : 'Add to the thread...'}
+                placeholder={replyingTo ? `${t.replyingTo} @${replyingTo.username}...` : t.addToThread}
                 className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-base text-white outline-none focus:border-red-500"
               />
               <button
@@ -326,11 +316,11 @@ export default function ForumPage({
   onClearInitialPost,
   onRefresh,
 }) {
+  const { t } = useLang()
   const [category, setCategory] = useState('All')
   const [activePostId, setActivePostId] = useState(initialPostId)
   const [revealedSpoilers, setRevealedSpoilers] = useState(new Set())
 
-  // New Post Modal state
   const [composeOpen, setComposeOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('Film Talk')
   const [newTitle, setNewTitle] = useState('')
@@ -339,6 +329,16 @@ export default function ForumPage({
   const [attachedMovie, setAttachedMovie] = useState(null)
   const [movieSearchOpen, setMovieSearchOpen] = useState(false)
   const [posting, setPosting] = useState(false)
+
+  const categories = [
+    { key: 'All', label: t.catAll },
+    { key: 'Film Talk', label: t.catFilmTalk },
+    { key: 'Spoilers', label: t.catSpoilers },
+    { key: 'Ideas', label: t.catIdeas },
+  ]
+
+  const getCategoryLabel = (key) =>
+    categories.find((c) => c.key === key)?.label || key
 
   useEffect(() => {
     if (initialPostId) {
@@ -413,9 +413,9 @@ export default function ForumPage({
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-red-400">
-            Club Lounge
+            {t.clubLounge}
           </p>
-          <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">Forum</h1>
+          <h1 className="font-cinema text-2xl font-bold tracking-wide text-white">{t.forum}</h1>
         </div>
         {user && (
           <button
@@ -423,14 +423,13 @@ export default function ForumPage({
             className="flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-red-500 to-red-700 px-3 py-2 text-xs font-bold text-white shadow-lg shadow-red-950/50 hover:from-red-400 hover:to-red-600"
           >
             <Plus className="h-4 w-4" />
-            New Post
+            {t.newPost}
           </button>
         )}
       </div>
 
-      {/* Category Filter Strip */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <button
             key={cat.key}
             type="button"
@@ -446,14 +445,11 @@ export default function ForumPage({
         ))}
       </div>
 
-      {/* Thread Feed */}
       {filteredPosts.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
           <Sparkles className="mx-auto mb-2.5 h-8 w-8 text-zinc-700" />
-          <p className="font-semibold text-zinc-300">No threads here yet</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Start a discussion, drop a hot take, or debate the Current Watch!
-          </p>
+          <p className="font-semibold text-zinc-300">{t.noThreads}</p>
+          <p className="mt-1 text-xs text-zinc-500">{t.noThreadsHint}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -470,21 +466,21 @@ export default function ForumPage({
                 onClick={() => setActivePostId(post.id)}
                 className="cursor-pointer rounded-3xl border border-zinc-800/90 bg-gradient-to-b from-zinc-900/80 to-[#09090c] p-4 shadow-lg transition hover:border-zinc-700"
               >
-                {/* Author + Category */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <UserAvatar profile={author} size="xs" />
                     <span className="text-xs font-bold text-zinc-200">
                       {author?.username || 'Member'}
                     </span>
-                    <span className="text-[10px] text-zinc-500">• {timeAgo(post.created_at)}</span>
+                    <span className="text-[10px] text-zinc-500">
+                      • {timeAgo(post.created_at, t.justNow)}
+                    </span>
                   </div>
                   <span className="rounded-full border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400">
-                    {post.category}
+                    {getCategoryLabel(post.category)}
                   </span>
                 </div>
 
-                {/* Title + Body */}
                 <h3 className="mt-2.5 text-base font-bold leading-snug text-white">{post.title}</h3>
 
                 {spoilerHidden ? (
@@ -497,7 +493,7 @@ export default function ForumPage({
                       {post.body}
                     </p>
                     <span className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 text-[11px] font-bold text-red-300">
-                      <Eye className="h-3.5 w-3.5" /> Spoiler — Tap to Reveal
+                      <Eye className="h-3.5 w-3.5" /> {t.spoilerReveal}
                     </span>
                   </button>
                 ) : (
@@ -506,7 +502,6 @@ export default function ForumPage({
                   </p>
                 )}
 
-                {/* Optional Attached Movie Mini Card */}
                 {post.tmdb_id && (
                   <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-zinc-800/80 bg-zinc-950/75 p-2">
                     {post.movie_poster ? (
@@ -527,7 +522,6 @@ export default function ForumPage({
                   </div>
                 )}
 
-                {/* Footer Actions */}
                 <div className="mt-3 flex items-center gap-2.5">
                   <button
                     type="button"
@@ -557,7 +551,6 @@ export default function ForumPage({
         </div>
       )}
 
-      {/* Thread Detail Modal */}
       <ThreadModal
         post={activePost}
         comments={comments}
@@ -565,13 +558,13 @@ export default function ForumPage({
         profiles={profiles}
         user={user}
         isAdmin={isAdmin}
+        getCategoryLabel={getCategoryLabel}
         onClose={() => setActivePostId(null)}
         onToggleUpvote={handleToggleUpvote}
         onDeletePost={handleDeletePost}
         onRefresh={onRefresh}
       />
 
-      {/* New Post Composer Modal */}
       {composeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-sm">
           <form
@@ -579,7 +572,7 @@ export default function ForumPage({
             className="w-full max-w-md space-y-3.5 rounded-3xl border border-zinc-800 bg-[#0d0d11] p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-cinema text-lg font-bold text-white">New Forum Post</h2>
+              <h2 className="font-cinema text-lg font-bold text-white">{t.newForumPost}</h2>
               <button
                 type="button"
                 onClick={() => setComposeOpen(false)}
@@ -590,7 +583,7 @@ export default function ForumPage({
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.filter((c) => c.key !== 'All').map((cat) => (
+              {categories.filter((c) => c.key !== 'All').map((cat) => (
                 <button
                   key={cat.key}
                   type="button"
@@ -613,7 +606,7 @@ export default function ForumPage({
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Thread title..."
+              placeholder={t.threadTitle}
               className="w-full rounded-xl border border-zinc-800 bg-[#070709] px-3.5 py-2.5 text-base font-semibold text-white outline-none focus:border-red-500"
               required
             />
@@ -622,12 +615,11 @@ export default function ForumPage({
               rows={4}
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
-              placeholder="Write your hot take, review debate, or question..."
+              placeholder={t.threadBody}
               className="w-full rounded-xl border border-zinc-800 bg-[#070709] p-3.5 text-base text-white outline-none focus:border-red-500"
               required
             />
 
-            {/* Optional Movie Attachment */}
             {attachedMovie ? (
               <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 p-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -647,7 +639,7 @@ export default function ForumPage({
                   onClick={() => setAttachedMovie(null)}
                   className="text-xs text-zinc-400 hover:text-rose-400"
                 >
-                  Remove
+                  {t.remove}
                 </button>
               </div>
             ) : (
@@ -658,7 +650,7 @@ export default function ForumPage({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white"
                 >
                   <Film className="h-3.5 w-3.5 text-red-400" />
-                  Attach Movie (Optional)
+                  {t.attachMovie}
                 </button>
 
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400">
@@ -668,7 +660,7 @@ export default function ForumPage({
                     onChange={(e) => setIsSpoiler(e.target.checked)}
                     className="accent-red-500"
                   />
-                  Spoiler blur
+                  {t.spoilerBlur}
                 </label>
               </div>
             )}
@@ -678,7 +670,7 @@ export default function ForumPage({
               disabled={posting}
               className="w-full rounded-2xl bg-gradient-to-b from-red-500 to-red-700 py-3 text-sm font-bold text-white shadow-lg shadow-red-950/50 hover:from-red-400 hover:to-red-600 disabled:opacity-50"
             >
-              {posting ? 'Posting...' : 'Post Thread'}
+              {posting ? t.posting : t.postThread}
             </button>
           </form>
         </div>
@@ -688,7 +680,7 @@ export default function ForumPage({
         profiles={profiles}
         isOpen={movieSearchOpen}
         onClose={() => setMovieSearchOpen(false)}
-        title="Attach a movie to your post..."
+        title={t.attachMovieTitle}
         onSelect={(movie) => {
           setAttachedMovie(movie)
           setMovieSearchOpen(false)

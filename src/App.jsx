@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { COLOR_THEMES } from './lib/themes'
+import { useLang } from './lib/i18n'
 import { JFilmzEye } from './components/JFilmzLogo'
 import NotificationsModal from './components/NotificationsModal'
 import LoginPage from './pages/LoginPage'
@@ -25,6 +26,7 @@ import ForumPage from './pages/ForumPage'
 import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
+  const { t } = useLang()
   const [tab, setTab] = useState('current')
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -258,7 +260,6 @@ export default function App() {
   const unreadNotifs = notifications.filter((n) => !n.is_read)
   const latestUnread = unreadNotifs.find((n) => n.id !== bannerDismissedId) || null
 
-  // Glow Forum icon red if there are new comments since last Forum visit!
   const lastSeenMs = myProfile?.forum_last_seen_at
     ? new Date(myProfile.forum_last_seen_at).getTime()
     : 0
@@ -286,7 +287,7 @@ export default function App() {
                 JFILMZ
               </span>
               <span className="block whitespace-nowrap text-[7px] font-medium tracking-[0.14em] text-zinc-500 uppercase">
-                Film Club • Exclusive Access
+                {t.subtitle}
               </span>
             </div>
           </div>
@@ -296,7 +297,7 @@ export default function App() {
               <button
                 onClick={() => setNotifOpen(true)}
                 className="relative rounded-xl border border-zinc-800 bg-zinc-900/90 p-2 text-zinc-300 hover:border-zinc-700 hover:text-white"
-                title="Notifications"
+                title={t.notifications}
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifs.length > 0 && (
@@ -310,12 +311,11 @@ export default function App() {
                 className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className={`h-3.5 w-3.5 ${ambientTheme.text}`} />}
-                {copied ? 'Copied!' : 'Invite'}
+                {copied ? t.copied : t.invite}
               </button>
               <button
                 onClick={() => supabase.auth.signOut()}
                 className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-2 text-zinc-400 hover:text-white"
-                title="Sign out"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -420,7 +420,7 @@ export default function App() {
             }`}
           >
             <Flame className="h-5 w-5" />
-            Current
+            {t.navCurrent}
           </button>
           <button
             onClick={() => handleTabChange('vote')}
@@ -429,7 +429,7 @@ export default function App() {
             }`}
           >
             <Vote className="h-5 w-5" />
-            Vote
+            {t.navVote}
           </button>
           <button
             onClick={() => handleTabChange('picks')}
@@ -438,7 +438,7 @@ export default function App() {
             }`}
           >
             <Sparkles className="h-5 w-5" />
-            Picks
+            {t.navPicks}
           </button>
           <button
             onClick={() => handleTabChange('forum')}
@@ -456,7 +456,7 @@ export default function App() {
                 <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" />
               )}
             </div>
-            Forum
+            {t.navForum}
           </button>
           <button
             onClick={() => handleTabChange('profiles')}
@@ -465,7 +465,7 @@ export default function App() {
             }`}
           >
             <User className="h-5 w-5" />
-            Profiles
+            {t.navProfiles}
           </button>
         </div>
       </nav>

@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '../lib/themes'
+
 export default function UserAvatar({ profile, size = 'sm', className = '' }) {
   const sizes = {
     xs: 'h-6 w-6 text-[10px]',
@@ -6,10 +8,12 @@ export default function UserAvatar({ profile, size = 'sm', className = '' }) {
     lg: 'h-14 w-14 text-2xl',
   }
 
-  if (profile?.avatar_url) {
+  const avatarSrc = resolveMediaUrl(profile?.avatar_url, 'avatar')
+
+  if (avatarSrc) {
     return (
       <img
-        src={profile.avatar_url}
+        src={avatarSrc}
         alt={profile.username}
         className={`shrink-0 rounded-full border border-white/15 object-cover ${sizes[size]} ${className}`}
       />

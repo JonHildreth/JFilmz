@@ -68,12 +68,13 @@ export async function POST(req) {
   }
 
   try {
-    const { mode, prompt, tasteSummary, excludeTitles = [] } = await req.json()
+    const { mode, prompt, tasteSummary, excludeTitles = [], lang = 'en' } = await req.json()
 
     const systemInstruction = `You are the JFilmz Exclusive Film Club Concierge.
 Your job is to recommend 6 real feature films tailored to the user's request and taste profile.
 
 Rules:
+- ${lang === 'id' ? 'Write the "intro" and every "reason" in natural, casual Bahasa Indonesia (Indonesian). Keep movie "title" in its official English/original title so TMDB finds it.' : 'Write in English.'}
 - NEVER recommend any movie from this already-watched / excluded list: ${excludeTitles.join(', ') || 'None'}.
 - Consider their 4-category ratings (Plot, Acting, Visuals, Character Dev), their written reviews, and their Favorite Director/Actor.
 - If mode is "club", bridge the tastes of ALL listed club members so everyone will enjoy it.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Search, X, Film, Sparkles } from 'lucide-react'
 import { searchMovies, getPosterUrl } from '../lib/tmdb'
 import { useFavMatch } from '../lib/favMatch'
+import { useLang } from '../lib/i18n'
 
 function SearchResultRow({ movie, profiles, onSelect }) {
   const favMatches = useFavMatch({ tmdb_id: movie.id }, profiles)
@@ -50,6 +51,7 @@ export default function MovieSearchModal({
   title = 'Search Movie',
   profiles = [],
 }) {
+  const { lang, t } = useLang()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
@@ -69,7 +71,7 @@ export default function MovieSearchModal({
       }
       setLoading(true)
       try {
-        const movies = await searchMovies(query)
+        const movies = await searchMovies(query, lang)
         setResults(movies.slice(0, 8))
       } catch (e) {
         console.error(e)
@@ -78,7 +80,7 @@ export default function MovieSearchModal({
       }
     }, 350)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, lang])
 
   if (!isOpen) return null
 
@@ -102,9 +104,9 @@ export default function MovieSearchModal({
       </div>
 
       <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto p-4">
-        {loading && <p className="py-8 text-center text-sm text-zinc-400">Searching TMDB...</p>}
+        {loading && <p className="py-8 text-center text-sm text-zinc-400">{t.searchingTmdb}</p>}
         {!loading && query && results.length === 0 && (
-          <p className="py-8 text-center text-sm text-zinc-400">No movies found.</p>
+          <p className="py-8 text-center text-sm text-zinc-400">{t.noMoviesFound}</p>
         )}
         <div className="space-y-2.5">
           {results.map((movie) => (

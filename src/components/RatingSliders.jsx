@@ -1,3 +1,5 @@
+import { useLang } from '../lib/i18n'
+
 const DEFAULT_SCORES = { plot: 8, acting: 8, visuals: 8, character: 8 }
 
 export function calcOverall(scores = DEFAULT_SCORES) {
@@ -9,31 +11,32 @@ export function calcOverall(scores = DEFAULT_SCORES) {
   return Number((sum / 4).toFixed(1))
 }
 
-const CATEGORIES = [
-  { key: 'plot', label: 'Plot' },
-  { key: 'acting', label: 'Acting' },
-  { key: 'visuals', label: 'Visuals' },
-  { key: 'character', label: 'Character Dev' },
-]
-
 export function RatingSliders({
   scores = DEFAULT_SCORES,
   onChange,
   textColor = 'text-red-400',
   accentClass = 'accent-red-500',
 }) {
+  const { t } = useLang()
   const overall = calcOverall(scores)
+
+  const categories = [
+    { key: 'plot', label: t.plot },
+    { key: 'acting', label: t.acting },
+    { key: 'visuals', label: t.visuals },
+    { key: 'character', label: t.character },
+  ]
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-[#070709] px-3.5 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Overall Average
+          {t.overallAvg}
         </span>
         <span className={`text-xl font-bold ${textColor}`}>{overall.toFixed(1)} / 10</span>
       </div>
 
-      {CATEGORIES.map(({ key, label }) => (
+      {categories.map(({ key, label }) => (
         <div key={key}>
           <div className="flex justify-between text-xs">
             <span className="font-medium text-zinc-300">{label}</span>
@@ -55,23 +58,24 @@ export function RatingSliders({
 }
 
 export function RatingBreakdown({ item }) {
+  const { t } = useLang()
   if (item?.rating_plot == null) return null
   return (
     <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
       <div className="rounded-lg bg-zinc-950/80 px-1.5 py-1">
-        <p className="text-[9px] uppercase tracking-wider text-zinc-500">Plot</p>
+        <p className="text-[9px] uppercase tracking-wider text-zinc-500">{t.plot}</p>
         <p className="text-xs font-bold text-zinc-200">{item.rating_plot}</p>
       </div>
       <div className="rounded-lg bg-zinc-950/80 px-1.5 py-1">
-        <p className="text-[9px] uppercase tracking-wider text-zinc-500">Acting</p>
+        <p className="text-[9px] uppercase tracking-wider text-zinc-500">{t.acting}</p>
         <p className="text-xs font-bold text-zinc-200">{item.rating_acting}</p>
       </div>
       <div className="rounded-lg bg-zinc-950/80 px-1.5 py-1">
-        <p className="text-[9px] uppercase tracking-wider text-zinc-500">Visuals</p>
+        <p className="text-[9px] uppercase tracking-wider text-zinc-500">{t.visuals}</p>
         <p className="text-xs font-bold text-zinc-200">{item.rating_visuals}</p>
       </div>
       <div className="rounded-lg bg-zinc-950/80 px-1.5 py-1">
-        <p className="text-[9px] uppercase tracking-wider text-zinc-500">Char</p>
+        <p className="text-[9px] uppercase tracking-wider text-zinc-500">{t.charShort}</p>
         <p className="text-xs font-bold text-zinc-200">{item.rating_character}</p>
       </div>
     </div>
