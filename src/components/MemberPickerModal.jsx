@@ -68,7 +68,7 @@ return (
 
                 <div className="relative z-10 flex h-full flex-col justify-between">
                   <div className="flex items-start justify-between">
-                    <UserAvatar profile={p} size="md" className="shadow-lg" />
+                    <UserAvatar profile={p} size="md" className="ring-2 ring-white/75 shadow-lg" />
                     <div className="flex items-center gap-1">
                       {isMe && (
                         <span className="rounded-full border border-white/15 bg-black/60 px-2 py-0.5 text-[9px] font-bold text-zinc-200 backdrop-blur-sm">

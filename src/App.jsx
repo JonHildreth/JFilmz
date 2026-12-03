@@ -235,14 +235,14 @@ export default function App() {
       }}
     >
       <header className={`sticky top-0 z-30 border-b bg-[#070709]/85 backdrop-blur-md transition-colors duration-300 ${ambientTheme.headerBorder}`}>
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-1.5">
           <div className="flex items-center gap-2.5">
             <JFilmzEye className="h-8 w-10 drop-shadow-[0_0_8px_rgba(220,38,38,0.45)]" />
             <div>
               <span className="font-cinema text-metallic-crimson block text-lg font-extrabold leading-none tracking-[0.14em]">
                 JFILMZ
               </span>
-              <span className="block text-[8px] font-medium tracking-[0.22em] text-zinc-500 uppercase">
+              <span className="block text-[7px] font-medium tracking-[0.14em] text-zinc-500 uppercase">
                 Film Club • Exclusive Access
               </span>
             </div>

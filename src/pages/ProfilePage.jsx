@@ -469,7 +469,7 @@ export default function ProfilePage({
 
         <div className="relative z-10">
           <div className="flex items-center gap-3.5">
-            <UserAvatar profile={activeProfile} size="lg" className="shadow-xl" />
+            <UserAvatar profile={activeProfile} size="lg" className="ring-2 ring-white/75 shadow-xl" />
             <div className="min-w-0">
               <div className="inline-block max-w-full rounded-2xl border border-white/10 bg-black/65 px-3.5 py-2 backdrop-blur-md">
                 <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${theme.text}`}>
