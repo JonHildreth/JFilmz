@@ -1,5 +1,6 @@
 import { X, Check } from 'lucide-react'
 import { COLOR_THEMES, resolveMediaUrl } from '../lib/themes'
+import { getEquippedBadge } from '../lib/badges'
 import { useLang } from '../lib/i18n'
 import UserAvatar from './UserAvatar'
 
@@ -11,7 +12,7 @@ export default function MemberPickerModal({
   currentUserId,
   onSelect,
 }) {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   if (!isOpen) return null
 
   return (
@@ -46,6 +47,7 @@ export default function MemberPickerModal({
             const isSelected = p.id === selectedId
             const isMe = p.id === currentUserId
             const bgSrc = resolveMediaUrl(p.bg_image_url, 'bg')
+            const equippedBadge = getEquippedBadge(p.equipped_title, lang)
 
             return (
               <button
@@ -88,6 +90,18 @@ export default function MemberPickerModal({
 
                   <div className="inline-block max-w-full self-start rounded-xl border border-white/10 bg-black/70 px-2.5 py-1 backdrop-blur-md">
                     <p className="truncate text-xs font-bold text-white">{p.username}</p>
+                    {equippedBadge && (
+                      <p className={`mt-0.5 flex items-center gap-1 truncate text-[9px] font-bold ${pTheme.text}`}>
+                        {equippedBadge.image && (
+                          <img
+                            src={equippedBadge.image}
+                            alt=""
+                            className="h-3 w-3 shrink-0 rounded-full object-cover"
+                          />
+                        )}
+                        <span className="truncate">{equippedBadge.label}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </button>

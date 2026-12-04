@@ -403,6 +403,8 @@ export default function App() {
             clubReviews={reviews}
             clubMovies={clubMovies}
             comments={comments}
+            forumPosts={forumPosts}
+            forumComments={forumComments}
             user={user}
             selectedId={activeViewedId}
             onSelectProfile={setViewedProfileId}

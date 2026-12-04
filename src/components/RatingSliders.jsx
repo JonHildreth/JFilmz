@@ -1,13 +1,13 @@
 import { useLang } from '../lib/i18n'
 
-const DEFAULT_SCORES = { plot: 8, acting: 8, visuals: 8, character: 8 }
+const DEFAULT_SCORES = { plot: 5, acting: 5, visuals: 5, character: 5 }
 
 export function calcOverall(scores = DEFAULT_SCORES) {
   const sum =
-    Number(scores.plot ?? 8) +
-    Number(scores.acting ?? 8) +
-    Number(scores.visuals ?? 8) +
-    Number(scores.character ?? 8)
+    Number(scores.plot ?? 5) +
+    Number(scores.acting ?? 5) +
+    Number(scores.visuals ?? 5) +
+    Number(scores.character ?? 5)
   return Number((sum / 4).toFixed(1))
 }
 
@@ -40,14 +40,14 @@ export function RatingSliders({
         <div key={key}>
           <div className="flex justify-between text-xs">
             <span className="font-medium text-zinc-300">{label}</span>
-            <span className={`font-bold ${textColor}`}>{Number(scores[key] ?? 8).toFixed(1)}</span>
+            <span className={`font-bold ${textColor}`}>{Number(scores[key] ?? 5).toFixed(1)}</span>
           </div>
           <input
             type="range"
             min="0"
             max="10"
             step="0.5"
-            value={scores[key] ?? 8}
+            value={scores[key] ?? 5}
             onChange={(e) => onChange({ ...scores, [key]: Number(e.target.value) })}
             className={`mt-1 w-full ${accentClass}`}
           />

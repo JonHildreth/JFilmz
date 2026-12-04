@@ -9,7 +9,7 @@ import { MovieInfoButton, MovieInfoPanel, MovieInfoModal } from '../components/M
 import UserAvatar from '../components/UserAvatar'
 import CommentsModal from '../components/CommentsModal'
 
-const DEFAULT_SCORES = { plot: 8, acting: 8, visuals: 8, character: 8 }
+const DEFAULT_SCORES = { plot: 5, acting: 5, visuals: 5, character: 5 }
 
 export default function LandingPage({ currentWatch, pastWatches, reviews, comments, user, profiles, onRefresh }) {
   const { lang, t } = useLang()
@@ -149,10 +149,10 @@ export default function LandingPage({ currentWatch, pastWatches, reviews, commen
                         const existing = currentReviews.find((r) => r.user_id === user.id)
                         if (existing) {
                           setScores({
-                            plot: existing.rating_plot ?? existing.rating ?? 8,
-                            acting: existing.rating_acting ?? existing.rating ?? 8,
-                            visuals: existing.rating_visuals ?? existing.rating ?? 8,
-                            character: existing.rating_character ?? existing.rating ?? 8,
+                            plot: existing.rating_plot ?? existing.rating ?? 5,
+                            acting: existing.rating_acting ?? existing.rating ?? 5,
+                            visuals: existing.rating_visuals ?? existing.rating ?? 5,
+                            character: existing.rating_character ?? existing.rating ?? 5,
                           })
                           setMyNotes(existing.notes || '')
                         } else {
